@@ -1,5 +1,8 @@
 import { compressPhotoFile, createSharedOrnament, type OrnamentRecord, type OrnamentStyle } from './supabase';
 import { computeNextBranchSlot } from './config';
+import { i18n } from './i18n';
+
+export type ComposerMode = 'wish' | 'picture';
 
 export interface WishComposerOptions {
   getOrnamentCount: () => number;
@@ -7,17 +10,21 @@ export interface WishComposerOptions {
 }
 
 /**
- * Interactive "Hang a Wish & Photo" composer modal.
- * Lets any visitor upload a photo/group selfie (compressed to WebP) and write a wish,
- * then immediately hangs it onto the shared 3D Christmas tree.
+ * Dual-mode interactive composer modal:
+ * - mode='wish': Streamlined handwritten paper scroll wish flow.
+ * - mode='picture': Photo / group selfie ornament flow (Polaroid or Gold Medallion).
  */
 export class WishComposerModal {
   private modalEl: HTMLElement;
   private backdropEl: HTMLElement;
   private formEl: HTMLFormElement;
+  private kickerEl: HTMLElement;
+  private titleEl: HTMLElement;
   private authorInput: HTMLInputElement;
   private messageInput: HTMLTextAreaElement;
   private counterEl: HTMLElement;
+  private styleFieldEl: HTMLElement;
+  private photoFieldEl: HTMLElement;
   private fileInput: HTMLInputElement;
   private previewWrap: HTMLElement;
   private previewImg: HTMLImageElement;
@@ -26,6 +33,7 @@ export class WishComposerModal {
   private errorEl: HTMLElement;
   private closeBtn: HTMLButtonElement;
 
+  private mode: ComposerMode = 'wish';
   private selectedStyle: OrnamentStyle = 'polaroid';
   private selectedFile: File | null = null;
   private previewObjectUrl: string | null = null;
@@ -35,9 +43,13 @@ export class WishComposerModal {
     this.modalEl = document.getElementById('composer-modal')!;
     this.backdropEl = document.getElementById('composer-backdrop')!;
     this.formEl = document.getElementById('composer-form') as HTMLFormElement;
+    this.kickerEl = document.getElementById('composer-kicker')!;
+    this.titleEl = document.getElementById('composer-title')!;
     this.authorInput = document.getElementById('input-author') as HTMLInputElement;
     this.messageInput = document.getElementById('input-message') as HTMLTextAreaElement;
     this.counterEl = document.getElementById('composer-char-count')!;
+    this.styleFieldEl = document.getElementById('composer-style-field')!;
+    this.photoFieldEl = document.getElementById('composer-photo-field')!;
     this.fileInput = document.getElementById('input-photo') as HTMLInputElement;
     this.previewWrap = document.getElementById('composer-photo-preview')!;
     this.previewImg = document.getElementById('composer-preview-img') as HTMLImageElement;
@@ -47,6 +59,7 @@ export class WishComposerModal {
     this.closeBtn = document.getElementById('btn-composer-close') as HTMLButtonElement;
 
     this.bindEvents();
+    i18n.subscribe(() => this.syncCopy());
   }
 
   private bindEvents(): void {
@@ -68,11 +81,7 @@ export class WishComposerModal {
       btn.addEventListener('click', () => {
         const st = btn.dataset.ornamentStyle as OrnamentStyle;
         this.selectedStyle = st;
-        document.querySelectorAll<HTMLButtonElement>('[data-ornament-style]').forEach((b) => {
-          const active = b === btn;
-          b.classList.toggle('is-selected', active);
-          b.setAttribute('aria-pressed', String(active));
-        });
+        this.syncStyleChips();
       });
     });
 
@@ -92,6 +101,30 @@ export class WishComposerModal {
     });
   }
 
+  private syncStyleChips(): void {
+    document.querySelectorAll<HTMLButtonElement>('[data-ornament-style]').forEach((b) => {
+      const active = b.dataset.ornamentStyle === this.selectedStyle;
+      b.classList.toggle('is-selected', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  private syncCopy(): void {
+    const t = i18n.t;
+    const isPic = this.mode === 'picture';
+    this.kickerEl.textContent = isPic ? t.composerPicKicker : t.composerWishKicker;
+    this.titleEl.innerHTML = isPic
+      ? `${t.composerPicTitle}<em>${t.composerPicTitleEm}</em>`
+      : `${t.composerWishTitle}<em>${t.composerWishTitleEm}</em>`;
+    this.authorInput.placeholder = t.fieldAuthorPlaceholder;
+    this.messageInput.placeholder = isPic ? t.fieldMessagePicPlaceholder : t.fieldMessageWishPlaceholder;
+    this.styleFieldEl.hidden = !isPic;
+    this.photoFieldEl.hidden = !isPic;
+    if (!this.isSubmitting) {
+      this.submitBtn.textContent = isPic ? t.submitPicture : t.submitWish;
+    }
+  }
+
   private setPhotoFile(file: File | null): void {
     if (this.previewObjectUrl) {
       URL.revokeObjectURL(this.previewObjectUrl);
@@ -108,7 +141,11 @@ export class WishComposerModal {
     this.previewWrap.hidden = false;
   }
 
-  public open(): void {
+  public open(mode: ComposerMode): void {
+    this.mode = mode;
+    this.selectedStyle = mode === 'picture' ? 'polaroid' : 'note';
+    this.syncStyleChips();
+    this.syncCopy();
     this.errorEl.hidden = true;
     this.modalEl.hidden = false;
     document.body.classList.add('modal-open');
@@ -123,16 +160,21 @@ export class WishComposerModal {
 
   private async handleSubmit(): Promise<void> {
     if (this.isSubmitting) return;
+    const t = i18n.t;
     const author = this.authorInput.value.trim();
     const message = this.messageInput.value.trim();
 
     if (!author) {
-      this.showError('Please enter your name.');
+      this.showError(t.errNeedName);
       this.authorInput.focus();
       return;
     }
+    if (this.mode === 'picture' && !this.selectedFile) {
+      this.showError(t.errNeedPhoto);
+      return;
+    }
     if (!message) {
-      this.showError('Please write a short holiday message.');
+      this.showError(t.errNeedMessage);
       this.messageInput.focus();
       return;
     }
@@ -140,16 +182,13 @@ export class WishComposerModal {
     this.isSubmitting = true;
     this.errorEl.hidden = true;
     this.submitBtn.disabled = true;
-    this.submitBtn.textContent = 'Hanging on the tree…';
+    this.submitBtn.textContent = t.submitting;
 
     try {
       let photoBlob: Blob | null = null;
-      let style = this.selectedStyle;
-      if (this.selectedFile) {
+      const style: OrnamentStyle = this.mode === 'picture' ? this.selectedStyle : 'note';
+      if (this.mode === 'picture' && this.selectedFile) {
         photoBlob = await compressPhotoFile(this.selectedFile);
-        if (style === 'note') style = 'polaroid';
-      } else {
-        style = 'note';
       }
 
       const slot = computeNextBranchSlot(this.opts.getOrnamentCount());
@@ -170,11 +209,11 @@ export class WishComposerModal {
       this.isSubmitting = false;
       this.close();
     } catch {
-      this.showError('Could not hang your ornament right now. Please try again.');
+      this.showError(t.errSubmitFail);
     } finally {
       this.isSubmitting = false;
       this.submitBtn.disabled = false;
-      this.submitBtn.textContent = 'Hang on the Tree';
+      this.syncCopy();
     }
   }
 

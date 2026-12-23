@@ -1,9 +1,6 @@
 import type { OrnamentDisplayItem } from './config';
+import { i18n } from './i18n';
 
-/**
- * Anti-Flash Golden Flip Modal for both Photo Ornaments and Handwritten Paper Notes.
- * Guarantees zero unflipped image flash via monotonic token + img.decode() + double rAF.
- */
 export class PhotoFlipModal {
   private modalEl: HTMLElement;
   private backdropEl: HTMLElement;
@@ -12,6 +9,7 @@ export class PhotoFlipModal {
   private placeholderEl: HTMLElement;
   private imgEl: HTMLImageElement;
   private notePaperEl: HTMLElement;
+  private noteKickerEl: HTMLElement;
   private noteMessageEl: HTMLElement;
   private noteAuthorEl: HTMLElement;
   private captionEl: HTMLElement;
@@ -38,6 +36,7 @@ export class PhotoFlipModal {
     this.placeholderEl = document.getElementById('flip-placeholder')!;
     this.imgEl = document.getElementById('modal-image') as HTMLImageElement;
     this.notePaperEl = document.getElementById('modal-note-paper')!;
+    this.noteKickerEl = document.getElementById('modal-note-kicker')!;
     this.noteMessageEl = document.getElementById('modal-note-message')!;
     this.noteAuthorEl = document.getElementById('modal-note-author')!;
     this.captionEl = document.getElementById('modal-caption')!;
@@ -140,21 +139,22 @@ export class PhotoFlipModal {
     const token = ++this.requestToken;
     this.currentIndex = index;
     const item = this.items[index];
+    const t = i18n.t;
 
     this.hideContentImmediately();
-    this.captionEl.textContent = item.isDefault ? item.caption : `From ${item.author}`;
+    this.captionEl.textContent = item.isDefault ? item.caption : t.modalFrom(item.author);
     this.wishTextEl.textContent = item.photoUrl ? item.message : '';
     this.counterEl.textContent = `${index + 1} / ${this.items.length}`;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startClass = direction >= 0 ? 'is-flipped-right' : 'is-flipped-left';
 
-    // Text-only note ornament
     if (!item.photoUrl) {
       const cardW = Math.min(window.innerWidth * 0.78, 460);
       const cardH = Math.min(window.innerHeight * 0.52, 340);
       this.flipCardEl.style.width = `${Math.round(cardW)}px`;
       this.flipCardEl.style.height = `${Math.round(cardH)}px`;
+      this.noteKickerEl.textContent = t.modalHolidayWish;
       this.noteMessageEl.textContent = item.message;
       this.noteAuthorEl.textContent = `— ${item.author}`;
 
@@ -172,7 +172,6 @@ export class PhotoFlipModal {
       return;
     }
 
-    // Photo ornament: decode offscreen before revealing
     const loader = new Image();
     loader.decoding = 'async';
     loader.crossOrigin = 'anonymous';
@@ -189,7 +188,7 @@ export class PhotoFlipModal {
       }
     } catch {
       if (token !== this.requestToken || !this.isOpen) return;
-      this.captionEl.textContent = `${item.caption} — Unable to load photo`;
+      this.captionEl.textContent = t.modalLoadError(item.caption);
       return;
     }
 
@@ -215,9 +214,7 @@ export class PhotoFlipModal {
     this.imgEl.alt = item.alt;
 
     this.flipCardEl.classList.remove('is-revealed', 'is-flipped-left', 'is-flipped-right');
-    if (!reducedMotion) {
-      this.flipCardEl.classList.add(startClass);
-    }
+    if (!reducedMotion) this.flipCardEl.classList.add(startClass);
 
     void this.flipCardEl.offsetWidth;
     await new Promise<void>((resolve) =>

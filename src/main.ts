@@ -1,24 +1,11 @@
 import './styles.css';
 import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
+import { i18n } from './i18n';
 import { SingletonAudioController } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
 import { fetchSharedOrnaments, subscribeToOrnaments, type OrnamentRecord } from './supabase';
-
-function bindConfigText(): void {
-  document.title = `Merry Christmas ${CARD_CONFIG.year} · Interactive Snow Globe Keepsake`;
-
-  document.querySelectorAll<HTMLElement>('[data-bind="recipient"]').forEach((el) => {
-    el.textContent = CARD_CONFIG.recipientName;
-  });
-  document.querySelectorAll<HTMLElement>('[data-bind="year"]').forEach((el) => {
-    el.textContent = CARD_CONFIG.year;
-  });
-  document.querySelectorAll<HTMLElement>('[data-bind="greeting"]').forEach((el) => {
-    el.textContent = CARD_CONFIG.greeting;
-  });
-}
 
 function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
   return {
@@ -27,7 +14,7 @@ function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
     message: rec.message,
     style: rec.style,
     photoUrl: rec.photo_url,
-    caption: `From ${rec.author}`,
+    caption: i18n.t.modalFrom(rec.author),
     alt: rec.photo_url ? `Holiday photo shared by ${rec.author}` : `Holiday wish note from ${rec.author}`,
     slotAngle: rec.slot_angle,
     slotY: rec.slot_y,
@@ -37,18 +24,20 @@ function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
 }
 
 function bootstrap(): void {
-  bindConfigText();
-
   const openingOverlay = document.getElementById('opening-overlay')!;
-  const envelopeCard = document.getElementById('envelope-card')!;
+  const parcelWrap = document.getElementById('parcel-wrap')!;
   const btnOpenCard = document.getElementById('btn-open-card') as HTMLButtonElement;
   const btnSkipOpening = document.getElementById('btn-skip-opening') as HTMLButtonElement;
+  const btnCoverLang = document.getElementById('btn-cover-lang') as HTMLButtonElement;
 
   const mainStage = document.getElementById('main-stage')!;
-  const btnAddWish = document.getElementById('btn-add-wish') as HTMLButtonElement;
-  const btnLetterHang = document.getElementById('btn-letter-hang') as HTMLButtonElement;
+  const btnHangWish = document.getElementById('btn-hang-wish') as HTMLButtonElement;
+  const btnHangPicture = document.getElementById('btn-hang-picture') as HTMLButtonElement;
+  const btnLetterWish = document.getElementById('btn-letter-wish') as HTMLButtonElement;
+  const btnLetterPicture = document.getElementById('btn-letter-picture') as HTMLButtonElement;
   const btnReplay = document.getElementById('btn-replay') as HTMLButtonElement;
   const btnMusic = document.getElementById('btn-music') as HTMLButtonElement;
+  const btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
   const musicLabel = document.getElementById('music-label')!;
   const statusToast = document.getElementById('status-toast')!;
   const countBadge = document.getElementById('ornament-count-badge')!;
@@ -60,8 +49,8 @@ function bootstrap(): void {
   const btnAutoOrbit = document.getElementById('btn-auto-orbit') as HTMLButtonElement;
   const btnFrontView = document.getElementById('btn-front-view') as HTMLButtonElement;
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
+  const btnGlassDome = document.getElementById('btn-glass-dome') as HTMLButtonElement;
 
-  // Live toast helper
   let toastTimer = 0;
   const showToast = (msg: string, ms = 3200) => {
     statusToast.textContent = msg;
@@ -72,14 +61,14 @@ function bootstrap(): void {
     }, ms);
   };
 
-  // Unified ornaments list (4 curated defaults + live guest ornaments from Supabase)
   const ornaments: OrnamentDisplayItem[] = [...CARD_CONFIG.defaultOrnaments];
-
   const audio = new SingletonAudioController(CARD_CONFIG.bgm.primarySrc, CARD_CONFIG.bgm.fallbackSrc);
   const photoModal = new PhotoFlipModal(ornaments);
 
+  let isAudioPlaying = false;
+
   const renderShortcuts = () => {
-    countBadge.textContent = `${ornaments.length} Ornaments`;
+    countBadge.textContent = i18n.t.ornamentCount(ornaments.length);
     shortcutsContainer.innerHTML = '';
 
     ornaments.forEach((item, idx) => {
@@ -87,7 +76,7 @@ function bootstrap(): void {
       btn.type = 'button';
       btn.className = 'photo-thumb-btn';
       btn.setAttribute('role', 'listitem');
-      btn.setAttribute('aria-label', `Open keepsake ${idx + 1}: ${item.caption}`);
+      btn.setAttribute('aria-label', `${idx + 1}: ${item.isDefault ? item.caption : i18n.t.modalFrom(item.author)}`);
 
       const ring = document.createElement('span');
       ring.className = 'thumb-ring';
@@ -114,30 +103,91 @@ function bootstrap(): void {
       shortcutsContainer.appendChild(btn);
     });
   };
-  renderShortcuts();
 
-  // Audio UI state sync
+  // Sync all bilingual UI strings whenever language changes
+  const setText = (id: string, value: string) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  i18n.subscribe((lang, t) => {
+    document.title = t.pageTitle;
+    document.querySelectorAll<HTMLElement>('[data-bind="year"]').forEach((el) => {
+      el.textContent = CARD_CONFIG.year;
+    });
+
+    setText('txt-envelope-sub', t.envelopeSub);
+    setText('txt-envelope-foryou', t.envelopeForYou);
+    setText('txt-envelope-preview-note', t.envelopePreviewNote);
+    btnOpenCard.textContent = t.envelopeButton;
+    setText('txt-envelope-hint', t.envelopeHint);
+    btnSkipOpening.textContent = t.envelopeSkip;
+    btnCoverLang.textContent = t.langToggle;
+
+    setText('txt-brand-title', t.brandTitle);
+    btnHangWish.textContent = t.hangWish;
+    btnHangPicture.textContent = t.hangPicture;
+    btnReplay.textContent = t.replay;
+    btnLang.textContent = t.langToggle;
+    musicLabel.textContent = isAudioPlaying ? t.musicOn : t.musicOff;
+
+    setText('txt-loading-globe', t.loadingGlobe);
+    setText('txt-fallback-title', t.fallbackTitle);
+    setText('txt-fallback-body', t.fallbackBody);
+    btnAutoOrbit.textContent = t.autoOrbit;
+    btnFrontView.textContent = t.frontView;
+    btnLetItSnow.textContent = t.letItSnow;
+    btnGlassDome.textContent = t.glassDome;
+    setText('txt-globe-hint', t.globeHint);
+
+    const recipient = CARD_CONFIG.recipientName === '[Recipient Name]' && lang === 'zh'
+      ? t.recipientPlaceholder
+      : CARD_CONFIG.recipientName;
+    setText('txt-salutation', `${t.salutationPrefix}${recipient},`);
+    setText('txt-merry-christmas', t.merryChristmas);
+    setText('txt-greeting-body', t.greetingBody);
+    setText('txt-on-this-tree', t.onThisTree);
+    btnLetterWish.textContent = t.addWishInline;
+    btnLetterPicture.textContent = t.addPictureInline;
+
+    setText('lbl-author', t.fieldAuthor);
+    setText('lbl-photo', t.fieldPhoto);
+    setText('txt-upload-prompt', t.uploadPrompt);
+    setText('btn-clear-photo', t.removePhoto);
+    setText('lbl-style', t.fieldStyle);
+    setText('chip-polaroid', t.stylePolaroid);
+    setText('chip-medallion', t.styleMedallion);
+    setText('lbl-message', t.fieldMessage);
+
+    renderShortcuts();
+  });
+
+  btnLang.addEventListener('click', () => i18n.toggle());
+  btnCoverLang.addEventListener('click', () => i18n.toggle());
+
   audio.subscribe(({ playing, error }) => {
+    isAudioPlaying = playing;
     btnMusic.setAttribute('aria-pressed', String(playing));
     btnMusic.classList.toggle('is-active', playing);
-    musicLabel.textContent = playing ? 'Music On' : 'Music Off';
-    if (error) showToast(error, 4500);
+    musicLabel.textContent = playing ? i18n.t.musicOn : i18n.t.musicOff;
+    if (error) {
+      showToast(error.includes('blocked') ? i18n.t.toastAudioBlocked : i18n.t.toastAudioError, 4500);
+    }
   });
 
   btnMusic.addEventListener('click', () => {
     void audio.toggle();
   });
 
-  // 3D Glass Snow Globe
   const snowGlobe = new SnowGlobeScene({
     canvas: globeCanvas,
     initialOrnaments: ornaments,
     year: CARD_CONFIG.year,
     onSelectOrnament: (idx) => photoModal.open(idx),
     onEasterEgg: (kind) => {
-      if (kind === 'tree-shake') showToast('A gentle snow flurry shakes loose from the pine boughs.', 2400);
-      else if (kind === 'star-sparkle') showToast('Starlight cascades down the Christmas tree.', 2400);
-      else if (kind === 'globe-shake') showToast('Snow globe swirled!', 2400);
+      if (kind === 'tree-shake') showToast(i18n.t.toastTreeShake, 2400);
+      else if (kind === 'star-sparkle') showToast(i18n.t.toastStarSparkle, 2400);
+      else if (kind === 'globe-shake') showToast(i18n.t.toastGlobeShake, 2400);
     },
     onReady: () => {
       globeLoading.hidden = true;
@@ -145,7 +195,7 @@ function bootstrap(): void {
     onError: (msg) => {
       globeLoading.hidden = true;
       globeFallback.hidden = false;
-      const body = globeFallback.querySelector('.fallback-body');
+      const body = document.getElementById('txt-fallback-body');
       if (body) body.textContent = msg;
     },
   });
@@ -159,27 +209,27 @@ function bootstrap(): void {
     renderShortcuts();
     snowGlobe.addOrnament(item, newIndex, true);
     if (announce) {
-      showToast(`${record.author} hung a new keepsake on the tree!`, 3400);
+      showToast(i18n.t.toastFriendHung(record.author), 3400);
     }
   };
 
-  // Load shared ornaments from Supabase & subscribe to live updates
   void fetchSharedOrnaments().then((records) => {
     records.forEach((rec) => appendOrnament(rec, false));
   });
   subscribeToOrnaments((rec) => appendOrnament(rec, true));
 
-  // Interactive Wish & Photo Composer
   const composer = new WishComposerModal({
     getOrnamentCount: () => ornaments.length,
     onOrnamentCreated: (record) => {
       appendOrnament(record, false);
-      showToast('Your keepsake is now hanging on the tree!', 3400);
+      showToast(i18n.t.toastHungSuccess, 3400);
     },
   });
 
-  btnAddWish.addEventListener('click', () => composer.open());
-  btnLetterHang.addEventListener('click', () => composer.open());
+  btnHangWish.addEventListener('click', () => composer.open('wish'));
+  btnLetterWish.addEventListener('click', () => composer.open('wish'));
+  btnHangPicture.addEventListener('click', () => composer.open('picture'));
+  btnLetterPicture.addEventListener('click', () => composer.open('picture'));
 
   const syncAutoOrbitUI = () => {
     const active = snowGlobe.getAutoOrbit();
@@ -199,7 +249,14 @@ function bootstrap(): void {
     snowGlobe.triggerSnowBurst(1.0);
   });
 
-  // Opening Ceremony & Replay
+  btnGlassDome.addEventListener('click', () => {
+    const next = !snowGlobe.getGlassDomeVisible();
+    snowGlobe.setGlassDomeVisible(next);
+    btnGlassDome.setAttribute('aria-pressed', String(next));
+    btnGlassDome.classList.toggle('is-active', next);
+  });
+
+  // Wrapworth-Style Untie & Reveal Ceremony
   let openingTimer = 0;
   let isOpening = false;
   let hasStartedMusicOnce = false;
@@ -212,7 +269,7 @@ function bootstrap(): void {
     openingOverlay.setAttribute('aria-hidden', 'true');
     mainStage.classList.add('is-visible');
     mainStage.setAttribute('aria-hidden', 'false');
-    snowGlobe.triggerSnowBurst(0.75);
+    snowGlobe.triggerSnowBurst(0.7);
   };
 
   const startOpeningSequence = () => {
@@ -231,8 +288,8 @@ function bootstrap(): void {
     }
 
     btnSkipOpening.hidden = false;
-    envelopeCard.classList.add('is-opening');
-    openingTimer = window.setTimeout(() => enterMainStage(), 1450);
+    parcelWrap.classList.add('is-untying');
+    openingTimer = window.setTimeout(() => enterMainStage(), 1650);
   };
 
   const replayOpening = () => {
@@ -240,7 +297,7 @@ function bootstrap(): void {
     composer.close();
     window.clearTimeout(openingTimer);
     isOpening = false;
-    envelopeCard.classList.remove('is-opening');
+    parcelWrap.classList.remove('is-untying');
     btnSkipOpening.hidden = true;
     openingOverlay.classList.remove('is-dismissed');
     openingOverlay.setAttribute('aria-hidden', 'false');
