@@ -1,4 +1,5 @@
-import bgmJingleBellsUrl from './assets/audio/jingle-bells-acoustic.oga';
+import bgmJingleBellsUrl from './assets/audio/jingle-bells-choir.mp3';
+import bgmFallbackUrl from './assets/audio/jingle-bells-acoustic.oga';
 import type { OrnamentStyle } from './supabase';
 
 export interface OrnamentDisplayItem {
@@ -38,8 +39,8 @@ export const CARD_CONFIG: CardConfig = {
   defaultOrnaments: [],
   bgm: {
     primarySrc: bgmJingleBellsUrl,
-    fallbackSrc: '',
-    title: 'Jingle Bells (Celesta & Violin)',
+    fallbackSrc: bgmFallbackUrl,
+    title: "Jingle Bells (Obernkirchen Children's Choir)",
   },
 };
 
@@ -54,10 +55,9 @@ export function computeNextBranchSlot(existingCount: number): {
   const idx = Math.max(0, existingCount);
   const goldenAngle = 2.399963229728653;
   const slotAngle = idx * goldenAngle + 0.55;
-  const band = (idx % 10) / 9; // 0..1 across the 6 non-overlapping felt tiers
-  // Local Y inside treePivot spans 0.66 .. 2.72 -> world Y = localY - 0.84 = -0.18 .. 1.88
-  const slotY = -0.1 + band * 1.65;
-  const t = Math.max(0, Math.min(1, (slotY + 0.18) / 2.1));
-  const slotRadius = Math.max(0.42, 1.18 - t * 0.78);
+  const band = (idx % 10) / 9;
+  const slotY = 0.02 + band * 2.15;
+  const t = Math.max(0, Math.min(1, (slotY + 0.06) / 2.6));
+  const slotRadius = Math.max(0.46, 1.30 - t * 0.88);
   return { slotAngle, slotY, slotRadius };
 }

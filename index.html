@@ -103,7 +103,30 @@
               </button>
               <div class="letter-header-right">
                 <span id="ornament-count-badge" class="letter-count">0 Ornaments</span>
-                <span id="txt-vermilion-seal" class="vermilion-seal" aria-hidden="true">岁安</span>
+                <span class="vermilion-rubbing" title="岁安 · 金石拓印" aria-label="Traditional Chinese seal stamp: Peace through the year">
+                  <svg viewBox="0 0 64 64" width="38" height="38" aria-hidden="true">
+                    <defs>
+                      <filter id="sealErode" x="-8%" y="-8%" width="116%" height="116%">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="3" seed="7" result="noise"/>
+                        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.3" xChannelSelector="R" yChannelSelector="G"/>
+                      </filter>
+                    </defs>
+                    <g filter="url(#sealErode)">
+                      <!-- Weathered vermilion stone seal body (朱文/白文拓印肌理) -->
+                      <rect x="4" y="4" width="56" height="56" rx="4" fill="#b32028" fill-opacity="0.9"/>
+                      <rect x="8" y="8" width="48" height="48" rx="2" fill="none" stroke="#fffcf1" stroke-width="1.6" stroke-dasharray="14 2 22 1.5"/>
+                      <!-- Vertical classical seal characters 岁 / 安 -->
+                      <text x="32" y="29" text-anchor="middle" fill="#fffcf1" font-family="'Noto Serif SC', 'Songti SC', 'STSong', serif" font-size="18.5" font-weight="600" letter-spacing="1">岁</text>
+                      <text x="32" y="50" text-anchor="middle" fill="#fffcf1" font-family="'Noto Serif SC', 'Songti SC', 'STSong', serif" font-size="18.5" font-weight="600" letter-spacing="1">安</text>
+                      <!-- Dry-ink rubbing flecks (拓印飞白) -->
+                      <circle cx="14" cy="14" r="1.2" fill="#fffcf1" opacity="0.55"/>
+                      <circle cx="51" cy="21" r="1.4" fill="#fffcf1" opacity="0.45"/>
+                      <circle cx="18" cy="48" r="1.1" fill="#fffcf1" opacity="0.5"/>
+                      <circle cx="49" cy="52" r="1.5" fill="#fffcf1" opacity="0.4"/>
+                      <path d="M9 34 L16 33 M48 12 L55 15 M12 55 L22 53" stroke="#fffcf1" stroke-width="1.1" opacity="0.45"/>
+                    </g>
+                  </svg>
+                </span>
               </div>
             </div>
 

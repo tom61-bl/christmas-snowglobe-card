@@ -34,8 +34,7 @@ export class SingletonAudioController {
   private ensureAudio(): HTMLAudioElement {
     if (!this.audio) {
       const el = new Audio();
-      const canPlayOgg = el.canPlayType('audio/ogg; codecs="vorbis"') !== '';
-      el.src = canPlayOgg || !this.fallbackSrc ? this.primarySrc : this.fallbackSrc;
+      el.src = this.primarySrc;
       el.loop = true;
       el.preload = 'none';
       el.volume = 0;

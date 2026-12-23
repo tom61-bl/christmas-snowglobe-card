@@ -28,10 +28,10 @@ interface PopInEntry {
   progress: number;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 1.38, 8.85);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.58, 0);
-const GLOBE_RADIUS = 2.28;
-const GLOBE_CENTER_Y = 0.68;
+const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 1.62, 9.65);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.78, 0);
+const GLOBE_RADIUS = 2.52;
+const GLOBE_CENTER_Y = 0.88;
 
 export class SnowGlobeScene {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -357,22 +357,33 @@ export class SnowGlobeScene {
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext('2d')!;
-    const g = ctx.createRadialGradient(256, 256, 40, 256, 256, 256);
-    g.addColorStop(0, '#e8bc55');
-    g.addColorStop(0.85, '#daa943');
-    g.addColorStop(1, '#f0ce74');
+    const g = ctx.createRadialGradient(256, 256, 30, 256, 256, 256);
+    g.addColorStop(0, '#eab949');
+    g.addColorStop(0.84, '#dda73b');
+    g.addColorStop(1, '#f3d16e');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
 
-    ctx.fillStyle = 'rgba(255, 245, 205, 0.42)';
-    for (let i = 0; i < 18; i++) {
-      const a = (i / 18) * Math.PI * 2;
-      const r = 178 + (i % 2) * 32;
-      const x = 256 + Math.cos(a) * r;
-      const y = 256 + Math.sin(a) * r;
+    // Draw crisp 5-point stars around the golden mat (matching reference photo!)
+    const drawStar = (cx: number, cy: number, rOut: number, rIn: number) => {
       ctx.beginPath();
-      ctx.arc(x, y, 5, 0, Math.PI * 2);
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? rOut : rIn;
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
       ctx.fill();
+    };
+
+    ctx.fillStyle = 'rgba(176, 120, 22, 0.36)';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = 186 + (i % 2) * 28;
+      drawStar(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 14, 6);
     }
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -540,17 +551,17 @@ export class SnowGlobeScene {
   private buildHandcraftedFeltTree(): void {
     // Tall dark ribbed wood trunk (clearly exposed beneath bottom felt skirt!)
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.11, 0.20, 2.72, 20),
+      new THREE.CylinderGeometry(0.11, 0.21, 3.28, 22),
       new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.92, metalness: 0.02 }),
     );
-    trunk.position.y = 1.36;
+    trunk.position.y = 1.64;
     this.treePivot.add(trunk);
 
     // Invisible conical drag-surface collider for smooth 3D repositioning of user's own ornaments
-    const dragSurfaceGeo = new THREE.ConeGeometry(1.26, 2.38, 36, 1, true);
+    const dragSurfaceGeo = new THREE.ConeGeometry(1.40, 2.86, 36, 1, true);
     const dragSurfaceMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
     this.treeDragSurface = new THREE.Mesh(dragSurfaceGeo, dragSurfaceMat);
-    this.treeDragSurface.position.y = 1.82;
+    this.treeDragSurface.position.y = 2.15;
     this.treePivot.add(this.treeDragSurface);
 
     const feltTexA = this.createHandPaintedFeltTexture('#2e603d', '#1c3e26');
@@ -567,17 +578,17 @@ export class SnowGlobeScene {
       metalness: 0.01,
     });
 
-    // 6 tall, gracefully spaced wavy felt skirts — ZERO overlap between tiers, exposed lower trunk!
+    // 6 taller, grander, gracefully spaced wavy felt skirts — ZERO overlap, proud exposed trunk!
     const skirts = [
-      { y: 0.68, topR: 0.36, botR: 1.18, h: 0.30, waves: 7, ampY: 0.042, ampR: 0.075, phase: 0.2, thick: 0.036 },
-      { y: 1.07, topR: 0.30, botR: 1.00, h: 0.29, waves: 7, ampY: 0.038, ampR: 0.068, phase: 1.1, thick: 0.034 },
-      { y: 1.45, topR: 0.24, botR: 0.84, h: 0.28, waves: 6, ampY: 0.035, ampR: 0.062, phase: 2.0, thick: 0.032 },
-      { y: 1.82, topR: 0.19, botR: 0.68, h: 0.27, waves: 6, ampY: 0.032, ampR: 0.055, phase: 0.6, thick: 0.030 },
-      { y: 2.18, topR: 0.13, botR: 0.52, h: 0.26, waves: 5, ampY: 0.028, ampR: 0.048, phase: 1.7, thick: 0.028 },
-      { y: 2.52, topR: 0.012, botR: 0.35, h: 0.42, waves: 5, ampY: 0.024, ampR: 0.038, phase: 0.9, thick: 0.026 },
+      { y: 0.80, topR: 0.42, botR: 1.32, h: 0.36, waves: 7, ampY: 0.048, ampR: 0.088, phase: 0.2, thick: 0.042 },
+      { y: 1.26, topR: 0.35, botR: 1.12, h: 0.35, waves: 7, ampY: 0.044, ampR: 0.080, phase: 1.1, thick: 0.040 },
+      { y: 1.71, topR: 0.28, botR: 0.94, h: 0.34, waves: 6, ampY: 0.040, ampR: 0.072, phase: 2.0, thick: 0.038 },
+      { y: 2.15, topR: 0.22, botR: 0.76, h: 0.33, waves: 6, ampY: 0.036, ampR: 0.064, phase: 0.6, thick: 0.036 },
+      { y: 2.57, topR: 0.15, botR: 0.58, h: 0.32, waves: 5, ampY: 0.032, ampR: 0.056, phase: 1.7, thick: 0.034 },
+      { y: 2.97, topR: 0.012, botR: 0.39, h: 0.58, waves: 5, ampY: 0.026, ampR: 0.042, phase: 0.9, thick: 0.030 },
     ];
 
-    const berryGeo = new THREE.SphereGeometry(0.031, 12, 12);
+    const berryGeo = new THREE.SphereGeometry(0.033, 12, 12);
 
     skirts.forEach((s, idx) => {
       const geo = this.createWavyFeltSkirtGeometry(
@@ -600,7 +611,7 @@ export class SnowGlobeScene {
         const theta = (i / dotCount) * Math.PI * 2 + s.phase * 0.5 + 0.3;
         const u = 0.66 + (i % 2) * 0.14;
         const r = THREE.MathUtils.lerp(s.topR, s.botR, u) + 0.025;
-        const y = s.y + s.h * (1 - u) + 0.024;
+        const y = s.y + s.h * (1 - u) + 0.026;
         const berryMat = new THREE.MeshStandardMaterial({
           color: 0xf4c85b,
           emissive: 0xe3a83b,
@@ -619,7 +630,7 @@ export class SnowGlobeScene {
 
     // Matte Golden Star Topper with Cream Inner Star Cut-Out
     this.starGroup = new THREE.Group();
-    this.starGroup.position.y = 3.12;
+    this.starGroup.position.y = 3.74;
 
     const pin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.016, 0.016, 0.24, 10),
@@ -801,19 +812,117 @@ export class SnowGlobeScene {
 
     // 6. Miniature Snowman Globe Charm
     const miniGlobe = new THREE.Group();
-    const miniBase = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.035, 16), this.creamPaperMat);
-    miniBase.position.y = -0.055;
-    const miniBody = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), this.creamPaperMat);
+    const miniBase = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.036, 16), this.creamPaperMat);
+    miniBase.position.y = -0.056;
+    const miniBody = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), this.creamPaperMat);
     miniBody.position.y = -0.015;
-    const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 12), this.creamPaperMat);
-    miniHead.position.y = 0.03;
+    const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 12), this.creamPaperMat);
+    miniHead.position.y = 0.032;
     const miniGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.078, 18, 16),
+      new THREE.SphereGeometry(0.084, 18, 16),
       new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.1, depthWrite: false }),
     );
     miniGlobe.add(miniBase, miniBody, miniHead, miniGlass);
-    miniGlobe.position.set(-0.36, 1.54, 0.78);
+    miniGlobe.position.set(-0.36, 1.88, 0.84);
     this.treePivot.add(miniGlobe);
+
+    // 7. Golden Gothic Cathedral (iconic bottom-center charm from reference photo!)
+    const cathedral = new THREE.Group();
+    const cathMat = new THREE.MeshStandardMaterial({ color: 0xebc35b, roughness: 0.48, metalness: 0.32 });
+    const cathBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.055), cathMat);
+    const spireCenter = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.17, 4), cathMat);
+    spireCenter.position.y = 0.13;
+    const spireL = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.11, 4), cathMat);
+    spireL.position.set(-0.075, 0.10, 0);
+    const spireR = spireL.clone();
+    spireR.position.x = 0.075;
+    cathedral.add(cathBase, spireCenter, spireL, spireR);
+    cathedral.position.set(0.02, 0.92, 1.24);
+    this.treePivot.add(cathedral);
+
+    // 8. Golden Angel (near top crown, matching reference photo!)
+    const angel = new THREE.Group();
+    const angelMat = new THREE.MeshStandardMaterial({ color: 0xefc966, roughness: 0.45, metalness: 0.35 });
+    const aRobe = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.14, 12), angelMat);
+    const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), angelMat);
+    aHead.position.y = 0.085;
+    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 0.012), angelMat);
+    wingL.position.set(-0.055, 0.035, -0.01);
+    wingL.rotation.z = 0.35;
+    const wingR = wingL.clone();
+    wingR.position.x = 0.055;
+    wingR.rotation.z = -0.35;
+    angel.add(aRobe, aHead, wingL, wingR);
+    angel.position.set(0.0, 2.76, 0.56);
+    this.treePivot.add(angel);
+
+    // 9. Teal Knit Christmas Stocking (upper right)
+    const stocking = new THREE.Group();
+    const tealMat = new THREE.MeshStandardMaterial({ color: 0x459296, roughness: 0.85 });
+    const sLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.11, 12), tealMat);
+    const sFoot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), tealMat);
+    sFoot.scale.set(1.4, 0.8, 0.9);
+    sFoot.position.set(0.026, -0.055, 0);
+    const sCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.036, 0.026, 12), this.creamPaperMat);
+    sCuff.position.y = 0.06;
+    stocking.add(sLeg, sFoot, sCuff);
+    stocking.position.set(0.46, 2.66, 0.36);
+    stocking.rotation.y = 0.5;
+    this.treePivot.add(stocking);
+
+    // 10. Little Grey Elephant with Crimson Saddle (lower-mid left)
+    const elephant = new THREE.Group();
+    const greyMat = new THREE.MeshStandardMaterial({ color: 0x9fa3a6, roughness: 0.8 });
+    const eBody = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), greyMat);
+    eBody.scale.set(1.25, 0.92, 0.8);
+    const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 12), greyMat);
+    eHead.position.set(-0.068, 0.015, 0);
+    const eTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.07, 8), greyMat);
+    eTrunk.position.set(-0.105, -0.015, 0);
+    eTrunk.rotation.z = 0.45;
+    const eSaddle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.075, 0.032, 0.11),
+      new THREE.MeshStandardMaterial({ color: 0xd6483e, roughness: 0.78 }),
+    );
+    eSaddle.position.y = 0.048;
+    elephant.add(eBody, eHead, eTrunk, eSaddle);
+    elephant.position.set(-0.42, 1.38, 1.04);
+    elephant.rotation.y = -0.35;
+    this.treePivot.add(elephant);
+
+    // 11. White Ice Skate (lower-mid right)
+    const skate = new THREE.Group();
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.048), this.creamPaperMat);
+    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), this.creamPaperMat);
+    toe.scale.set(1.3, 0.75, 0.8);
+    toe.position.set(0.04, -0.038, 0);
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.13, 0.014, 0.008),
+      new THREE.MeshStandardMaterial({ color: 0xd8dee2, metalness: 0.85, roughness: 0.2 }),
+    );
+    blade.position.set(0.015, -0.068, 0);
+    skate.add(boot, toe, blade);
+    skate.position.set(0.68, 1.42, 0.88);
+    skate.rotation.y = 0.55;
+    this.treePivot.add(skate);
+
+    // 12. Mini Red Vintage Tram (lower right)
+    const tram = new THREE.Group();
+    const tramBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.095, 0.07),
+      new THREE.MeshStandardMaterial({ color: 0xc93532, roughness: 0.62 }),
+    );
+    const tramWin = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.036, 0.074), this.creamPaperMat);
+    tramWin.position.y = 0.012;
+    const tramRoof = new THREE.Mesh(
+      new THREE.BoxGeometry(0.156, 0.016, 0.074),
+      new THREE.MeshStandardMaterial({ color: 0x3a241b, roughness: 0.8 }),
+    );
+    tramRoof.position.y = 0.052;
+    tram.add(tramBody, tramWin, tramRoof);
+    tram.position.set(1.06, 1.32, 0.38);
+    tram.rotation.y = 1.1;
+    this.treePivot.add(tram);
 
     // --- Chinese Winter Craft Accents (平安果 · 事事如意小柿子 · 暖光小红宫灯 · 腊梅枝) ---
     // A. 平安果 (Crimson Fuji Apple)
@@ -939,7 +1048,7 @@ export class SnowGlobeScene {
     this.scene.add(this.snowmanGroup);
   }
 
-  private createPatternedGiftTexture(bg: string, dot: string): THREE.CanvasTexture {
+  private createPatternedGiftTexture(bg: string, dot: string, pattern: 'dots' | 'hearts'): THREE.CanvasTexture {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 256;
@@ -947,11 +1056,22 @@ export class SnowGlobeScene {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 256, 256);
     ctx.fillStyle = dot;
-    for (let y = 16; y < 256; y += 36) {
-      for (let x = 16; x < 256; x += 36) {
-        ctx.beginPath();
-        ctx.arc(x + ((y / 36) % 2) * 14, y, 4.5, 0, Math.PI * 2);
-        ctx.fill();
+    for (let y = 18; y < 256; y += 40) {
+      for (let x = 18; x < 256; x += 40) {
+        const px = x + ((y / 40) % 2) * 16;
+        if (pattern === 'hearts') {
+          ctx.beginPath();
+          ctx.arc(px - 3.5, y - 2, 3.8, 0, Math.PI * 2);
+          ctx.arc(px + 3.5, y - 2, 3.8, 0, Math.PI * 2);
+          ctx.moveTo(px - 7.2, y - 0.5);
+          ctx.lineTo(px, y + 7.5);
+          ctx.lineTo(px + 7.2, y - 0.5);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, y, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     const tex = new THREE.CanvasTexture(c);
@@ -960,37 +1080,57 @@ export class SnowGlobeScene {
   }
 
   private buildPatternedGifts(): void {
-    const specs = [
-      { pos: [-0.56, -0.66, 0.56], size: [0.36, 0.34, 0.36], rotY: 0.25, bg: '#c4312d', dot: 'rgba(255,244,225,0.45)', rib: 0xe6bc54 },
-      { pos: [0.10, -0.71, 0.78], size: [0.28, 0.24, 0.28], rotY: -0.18, bg: '#84a9a2', dot: 'rgba(255,252,245,0.65)', rib: 0xf7f2e7 },
-      { pos: [0.62, -0.70, 0.44], size: [0.38, 0.24, 0.32], rotY: -0.4, bg: '#1e3552', dot: 'rgba(235,204,132,0.2)', rib: 0xdca944 },
-      { pos: [-0.52, -0.68, -0.64], size: [0.36, 0.30, 0.34], rotY: 0.65, bg: '#c4312d', dot: 'rgba(255,244,225,0.38)', rib: 0xe6bc54 },
-      { pos: [0.54, -0.70, -0.58], size: [0.32, 0.26, 0.30], rotY: -0.35, bg: '#f4ece0', dot: 'rgba(196,49,45,0.25)', rib: 0x991f38 },
+    const specs: Array<{
+      pos: [number, number, number];
+      size: [number, number, number];
+      rotY: number;
+      bg: string;
+      dot: string;
+      pattern: 'dots' | 'hearts';
+      rib: number | null;
+    }> = [
+      // Left front: tall crimson polka-dot box with wide gold woven ribbon & 4-loop bow (reference photo!)
+      { pos: [-0.62, -0.58, 0.56], size: [0.42, 0.44, 0.42], rotY: 0.22, bg: '#c42e2a', dot: 'rgba(255,246,232,0.52)', pattern: 'dots', rib: 0xe6bc54 },
+      // Center front: sage green white-heart patterned box (reference photo!)
+      { pos: [0.06, -0.66, 0.80], size: [0.34, 0.30, 0.34], rotY: -0.16, bg: '#7ea59e', dot: 'rgba(255,252,245,0.78)', pattern: 'hearts', rib: null },
+      // Right front: deep navy flat gift box with warm gold ribbon & bow (reference photo!)
+      { pos: [0.68, -0.68, 0.46], size: [0.46, 0.26, 0.36], rotY: -0.34, bg: '#1b314e', dot: 'rgba(235,204,132,0.16)', pattern: 'dots', rib: 0xdca944 },
+      // Back gifts for full 360° richness
+      { pos: [-0.56, -0.64, -0.66], size: [0.38, 0.34, 0.36], rotY: 0.65, bg: '#c42e2a', dot: 'rgba(255,244,225,0.42)', pattern: 'dots', rib: 0xe6bc54 },
+      { pos: [0.58, -0.68, -0.60], size: [0.34, 0.28, 0.32], rotY: -0.35, bg: '#f4ece0', dot: 'rgba(196,49,45,0.28)', pattern: 'hearts', rib: 0x991f38 },
     ];
 
     for (const g of specs) {
       const group = new THREE.Group();
       const [w, h, d] = g.size;
-      const boxTex = this.createPatternedGiftTexture(g.bg, g.dot);
-      const boxMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ map: boxTex, roughness: 0.82, metalness: 0.04 }),
-      );
+      const boxTex = this.createPatternedGiftTexture(g.bg, g.dot, g.pattern);
+      const boxMat = new THREE.MeshStandardMaterial({ map: boxTex, roughness: 0.84, metalness: 0.03 });
+      const boxMesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
       boxMesh.userData.giftGroup = group;
       group.add(boxMesh);
       this.giftHitMeshes.push(boxMesh);
-      const ribMat = new THREE.MeshStandardMaterial({ color: g.rib, roughness: 0.45, metalness: 0.35 });
-      group.add(
-        new THREE.Mesh(new THREE.BoxGeometry(w + 0.014, h + 0.014, 0.052), ribMat),
-        new THREE.Mesh(new THREE.BoxGeometry(0.052, h + 0.014, d + 0.014), ribMat),
-      );
-      const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.015, 8, 16), ribMat);
-      bowL.position.set(-0.04, h / 2 + 0.028, 0);
-      bowL.rotation.set(0.3, 0.4, 0.5);
-      const bowR = bowL.clone();
-      bowR.position.x = 0.04;
-      bowR.rotation.set(0.3, -0.4, -0.5);
-      group.add(bowL, bowR);
+
+      // Subtle overhanging lid lip for real handmade gift-box craft
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.022, 0.045, d + 0.022), boxMat);
+      lid.position.y = h / 2 - 0.015;
+      lid.userData.giftGroup = group;
+      group.add(lid);
+
+      if (g.rib !== null) {
+        const ribMat = new THREE.MeshStandardMaterial({ color: g.rib, roughness: 0.42, metalness: 0.38 });
+        group.add(
+          new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.02, 0.068), ribMat),
+          new THREE.Mesh(new THREE.BoxGeometry(0.068, h + 0.02, d + 0.03), ribMat),
+        );
+        // Sculpted 4-loop ribbon bow
+        for (let b = 0; b < 4; b++) {
+          const loop = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), ribMat);
+          const a = (b / 4) * Math.PI * 2 + 0.4;
+          loop.position.set(Math.cos(a) * 0.042, h / 2 + 0.038, Math.sin(a) * 0.042);
+          loop.rotation.set(0.35, -a, 0.45);
+          group.add(loop);
+        }
+      }
 
       group.position.set(g.pos[0], g.pos[1], g.pos[2]);
       group.rotation.y = g.rotY;
@@ -1356,8 +1496,8 @@ export class SnowGlobeScene {
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
-    controls.minDistance = 5.2;
-    controls.maxDistance = 12.2;
+    controls.minDistance = 5.4;
+    controls.maxDistance = 13.2;
     controls.minPolarAngle = Math.PI * 0.22;
     controls.maxPolarAngle = Math.PI * 0.62;
     controls.rotateSpeed = 0.72;

@@ -646,22 +646,15 @@ textarea:focus-visible {
   gap: 8px;
 }
 
-/* Vermilion Chinese Seal Stamp (岁安) */
-.vermilion-seal {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid #b8242e;
-  border-radius: 2px;
-  color: #b8242e;
-  font-family: 'Noto Serif SC', 'Songti SC', serif;
-  font-size: 9.5px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  opacity: 0.85;
-  transform: rotate(-4deg);
+/* Authentic Chinese Stone-Carved Rubbing Seal Stamp (岁安拓印) */
+.vermilion-rubbing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-5deg);
+  filter: drop-shadow(0 1px 1px rgba(179, 32, 40, 0.22));
+  opacity: 0.92;
+  user-select: none;
 }
 
 /* Floating Frosted-Glass Live 3D Pedestal Engraving Bar */
