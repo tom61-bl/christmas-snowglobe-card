@@ -1,12 +1,8 @@
-import type { PhotoAssetConfig } from './config';
+import type { OrnamentDisplayItem } from './config';
 
 /**
- * Anti-Flash Golden Flip Photo Modal.
- * Guarantees that an image is NEVER visible before:
- * 1. Full image decode (`img.decode()`),
- * 2. Natural aspect ratio measurement (portrait & landscape fitted cleanly),
- * 3. Initial pre-flip transform state committed on screen (double rAF).
- * Monotonic requestToken prevents stale async loads during rapid switching or reopen.
+ * Anti-Flash Golden Flip Modal for both Photo Ornaments and Handwritten Paper Notes.
+ * Guarantees zero unflipped image flash via monotonic token + img.decode() + double rAF.
  */
 export class PhotoFlipModal {
   private modalEl: HTMLElement;
@@ -15,13 +11,17 @@ export class PhotoFlipModal {
   private flipCardEl: HTMLElement;
   private placeholderEl: HTMLElement;
   private imgEl: HTMLImageElement;
+  private notePaperEl: HTMLElement;
+  private noteMessageEl: HTMLElement;
+  private noteAuthorEl: HTMLElement;
   private captionEl: HTMLElement;
+  private wishTextEl: HTMLElement;
   private counterEl: HTMLElement;
   private btnClose: HTMLButtonElement;
   private btnPrev: HTMLButtonElement;
   private btnNext: HTMLButtonElement;
 
-  private photos: PhotoAssetConfig[];
+  private items: OrnamentDisplayItem[];
   private currentIndex = 0;
   private isOpen = false;
   private requestToken = 0;
@@ -29,21 +29,29 @@ export class PhotoFlipModal {
   private touchStartY = 0;
   private previouslyFocused: HTMLElement | null = null;
 
-  constructor(photos: PhotoAssetConfig[]) {
-    this.photos = photos;
+  constructor(items: OrnamentDisplayItem[]) {
+    this.items = items;
     this.modalEl = document.getElementById('photo-modal')!;
     this.backdropEl = document.getElementById('modal-backdrop')!;
     this.flipFrameEl = document.getElementById('flip-frame')!;
     this.flipCardEl = document.getElementById('flip-card')!;
     this.placeholderEl = document.getElementById('flip-placeholder')!;
     this.imgEl = document.getElementById('modal-image') as HTMLImageElement;
+    this.notePaperEl = document.getElementById('modal-note-paper')!;
+    this.noteMessageEl = document.getElementById('modal-note-message')!;
+    this.noteAuthorEl = document.getElementById('modal-note-author')!;
     this.captionEl = document.getElementById('modal-caption')!;
+    this.wishTextEl = document.getElementById('modal-wish-text')!;
     this.counterEl = document.getElementById('modal-counter')!;
     this.btnClose = document.getElementById('btn-modal-close') as HTMLButtonElement;
     this.btnPrev = document.getElementById('btn-modal-prev') as HTMLButtonElement;
     this.btnNext = document.getElementById('btn-modal-next') as HTMLButtonElement;
 
     this.bindEvents();
+  }
+
+  public setItems(items: OrnamentDisplayItem[]): void {
+    this.items = items;
   }
 
   private bindEvents(): void {
@@ -91,7 +99,8 @@ export class PhotoFlipModal {
   }
 
   public open(index: number): void {
-    const clamped = ((index % this.photos.length) + this.photos.length) % this.photos.length;
+    if (this.items.length === 0) return;
+    const clamped = ((index % this.items.length) + this.items.length) % this.items.length;
     if (!this.isOpen) {
       this.previouslyFocused = document.activeElement as HTMLElement | null;
       this.isOpen = true;
@@ -99,47 +108,75 @@ export class PhotoFlipModal {
       document.body.classList.add('modal-open');
       this.btnClose.focus();
     }
-    void this.showPhoto(clamped, 1);
+    void this.showItem(clamped, 1);
   }
 
   public step(delta: number): void {
-    if (!this.isOpen) return;
-    const next = ((this.currentIndex + delta) % this.photos.length + this.photos.length) % this.photos.length;
-    void this.showPhoto(next, delta >= 0 ? 1 : -1);
+    if (!this.isOpen || this.items.length === 0) return;
+    const next = ((this.currentIndex + delta) % this.items.length + this.items.length) % this.items.length;
+    void this.showItem(next, delta >= 0 ? 1 : -1);
   }
 
   public close(): void {
     if (!this.isOpen) return;
     this.requestToken++;
     this.isOpen = false;
-    this.hideImageImmediately();
+    this.hideContentImmediately();
     this.modalEl.hidden = true;
     document.body.classList.remove('modal-open');
     this.previouslyFocused?.focus();
   }
 
-  private hideImageImmediately(): void {
+  private hideContentImmediately(): void {
     this.flipCardEl.classList.remove('is-revealed', 'is-flipped-left', 'is-flipped-right');
     this.flipFrameEl.classList.remove('is-shining');
     this.imgEl.style.visibility = 'hidden';
     this.imgEl.style.opacity = '0';
+    this.notePaperEl.hidden = true;
     this.placeholderEl.style.opacity = '1';
   }
 
-  private async showPhoto(index: number, direction: 1 | -1): Promise<void> {
+  private async showItem(index: number, direction: 1 | -1): Promise<void> {
     const token = ++this.requestToken;
     this.currentIndex = index;
-    const photo = this.photos[index];
+    const item = this.items[index];
 
-    // 1. Immediately conceal previous/next image and show warm golden placeholder
-    this.hideImageImmediately();
-    this.captionEl.textContent = photo.caption;
-    this.counterEl.textContent = `${index + 1} / ${this.photos.length}`;
+    this.hideContentImmediately();
+    this.captionEl.textContent = item.isDefault ? item.caption : `From ${item.author}`;
+    this.wishTextEl.textContent = item.photoUrl ? item.message : '';
+    this.counterEl.textContent = `${index + 1} / ${this.items.length}`;
 
-    // 2. Decode offscreen first so the visible <img> never flashes a partial/unflipped frame
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const startClass = direction >= 0 ? 'is-flipped-right' : 'is-flipped-left';
+
+    // Text-only note ornament
+    if (!item.photoUrl) {
+      const cardW = Math.min(window.innerWidth * 0.78, 460);
+      const cardH = Math.min(window.innerHeight * 0.52, 340);
+      this.flipCardEl.style.width = `${Math.round(cardW)}px`;
+      this.flipCardEl.style.height = `${Math.round(cardH)}px`;
+      this.noteMessageEl.textContent = item.message;
+      this.noteAuthorEl.textContent = `— ${item.author}`;
+
+      this.flipCardEl.classList.remove('is-revealed', 'is-flipped-left', 'is-flipped-right');
+      if (!reducedMotion) this.flipCardEl.classList.add(startClass);
+      void this.flipCardEl.offsetWidth;
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      if (token !== this.requestToken || !this.isOpen) return;
+
+      this.placeholderEl.style.opacity = '0';
+      this.notePaperEl.hidden = false;
+      this.flipFrameEl.classList.add('is-shining');
+      this.flipCardEl.classList.remove('is-flipped-left', 'is-flipped-right');
+      this.flipCardEl.classList.add('is-revealed');
+      return;
+    }
+
+    // Photo ornament: decode offscreen before revealing
     const loader = new Image();
     loader.decoding = 'async';
-    loader.src = photo.src;
+    loader.crossOrigin = 'anonymous';
+    loader.src = item.photoUrl;
 
     try {
       if (typeof loader.decode === 'function') {
@@ -152,19 +189,17 @@ export class PhotoFlipModal {
       }
     } catch {
       if (token !== this.requestToken || !this.isOpen) return;
-      this.captionEl.textContent = `${photo.caption} — Unable to load photo`;
+      this.captionEl.textContent = `${item.caption} — Unable to load photo`;
       return;
     }
 
-    // Abort if user switched photos or closed the modal while decoding
     if (token !== this.requestToken || !this.isOpen) return;
 
-    // 3. Measure natural aspect ratio and size the frame cleanly for portrait or landscape
     const nw = loader.naturalWidth || 960;
     const nh = loader.naturalHeight || 720;
     const aspect = nw / nh;
-    const maxW = Math.min(window.innerWidth * 0.78, 760);
-    const maxH = Math.min(window.innerHeight * 0.68, 620);
+    const maxW = Math.min(window.innerWidth * 0.78, 740);
+    const maxH = Math.min(window.innerHeight * 0.62, 580);
 
     let targetW = maxW;
     let targetH = targetW / aspect;
@@ -176,19 +211,14 @@ export class PhotoFlipModal {
     this.flipCardEl.style.width = `${Math.round(targetW)}px`;
     this.flipCardEl.style.height = `${Math.round(targetH)}px`;
 
-    // 4. Assign decoded image while still hidden, then lock initial flip angle
     this.imgEl.src = loader.src;
-    this.imgEl.alt = photo.alt;
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const startClass = direction >= 0 ? 'is-flipped-right' : 'is-flipped-left';
+    this.imgEl.alt = item.alt;
 
     this.flipCardEl.classList.remove('is-revealed', 'is-flipped-left', 'is-flipped-right');
     if (!reducedMotion) {
       this.flipCardEl.classList.add(startClass);
     }
 
-    // Force layout flush + double rAF so the browser commits the hidden pre-flip state
     void this.flipCardEl.offsetWidth;
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
@@ -196,7 +226,6 @@ export class PhotoFlipModal {
 
     if (token !== this.requestToken || !this.isOpen) return;
 
-    // 5. Reveal with golden glow & smooth flip
     this.placeholderEl.style.opacity = '0';
     this.imgEl.style.visibility = 'visible';
     this.imgEl.style.opacity = '1';

@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f241d" />
-  <title>Merry Christmas 2026 · Interactive Snow Globe Card</title>
+  <meta name="theme-color" content="#071410" />
+  <title>Merry Christmas 2026 · Interactive Snow Globe Keepsake</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400..500;1,9..144,400..500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <!-- Subtle ambient floating gold particles -->
+  <!-- Subtle editorial film grain & warm bokeh -->
+  <div class="film-grain" aria-hidden="true"></div>
   <div class="ambient-sparkles" aria-hidden="true">
     <span class="sparkle s1"></span>
     <span class="sparkle s2"></span>
@@ -18,8 +19,6 @@
     <span class="sparkle s4"></span>
     <span class="sparkle s5"></span>
     <span class="sparkle s6"></span>
-    <span class="sparkle s7"></span>
-    <span class="sparkle s8"></span>
   </div>
 
   <!-- Opening Ceremony Overlay -->
@@ -28,22 +27,15 @@
       <div id="envelope-card" class="envelope-card" role="region" aria-label="Sealed Christmas letter">
         <div class="envelope-flap" aria-hidden="true"></div>
         <div class="envelope-inner-frame">
-          <p class="envelope-kicker">A Holiday Keepsake · <span data-bind="year">2026</span></p>
+          <p class="envelope-kicker">WINTER EDITION · NO. <span data-bind="year">2026</span></p>
           <h1 class="envelope-title">A Christmas Letter<br /><em>for you.</em></h1>
           <p class="envelope-recipient">To <span data-bind="recipient">[Recipient Name]</span></p>
-          <div class="wax-seal" aria-hidden="true">
-            <span>★</span>
-          </div>
+          <div class="wax-seal" aria-hidden="true"><span>✦</span></div>
           <button id="btn-open-card" class="btn-primary-gold" type="button">
             Open your Christmas
           </button>
-          <p class="envelope-hint">Includes holiday music &amp; an interactive 3D snow globe</p>
+          <p class="envelope-hint">Acoustic holiday music &amp; interactive 3D snow globe</p>
         </div>
-      </div>
-
-      <!-- Optional intro video container (used only if config.optional.introVideoSrc is provided) -->
-      <div id="intro-video-wrap" class="intro-video-wrap" hidden>
-        <video id="intro-video" playsinline preload="auto" aria-label="Christmas opening video"></video>
       </div>
 
       <button id="btn-skip-opening" class="btn-skip" type="button" hidden>
@@ -52,16 +44,19 @@
     </div>
   </section>
 
-  <!-- Main Interactive Card Stage -->
+  <!-- Main Interactive Stage (Frameless Editorial Layout) -->
   <div id="main-stage" class="main-stage" aria-hidden="true">
-    <header class="top-bar">
+    <header class="floating-header">
       <div class="brand-mark">
         <span class="brand-star" aria-hidden="true">✦</span>
-        <span class="brand-text">Christmas Keepsake · <span data-bind="year">2026</span></span>
+        <span class="brand-text">WINTER KEEPSAKE · <span data-bind="year">2026</span></span>
       </div>
       <div class="top-actions">
+        <button id="btn-add-wish" class="btn-cta-accent" type="button">
+          + Hang a Wish
+        </button>
         <button id="btn-replay" class="btn-ghost-gold" type="button" aria-label="Replay opening animation">
-          Replay Opening
+          Replay
         </button>
         <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false" aria-label="Toggle Christmas music">
           <span class="music-dot" aria-hidden="true"></span>
@@ -70,13 +65,13 @@
       </div>
     </header>
 
-    <div id="audio-status" class="status-toast" role="status" aria-live="polite" hidden></div>
+    <div id="status-toast" class="status-toast" role="status" aria-live="polite" hidden></div>
 
     <main class="card-layout">
-      <!-- Left / Top: Real-Time 3D Glass Snow Globe -->
+      <!-- Left / Top: Sculpted 3D Glass Snow Globe -->
       <section class="globe-section" aria-label="Interactive 3D Christmas snow globe">
         <div id="globe-shell" class="globe-shell">
-          <canvas id="globe-canvas" class="globe-canvas" aria-label="3D Christmas snow globe. Drag to rotate, scroll or pinch to zoom, tap golden photo ornaments to view memories."></canvas>
+          <canvas id="globe-canvas" class="globe-canvas" aria-label="3D Christmas snow globe. Drag to rotate 360 degrees, tap the tree to gently shake, tap the star to sparkle, or tap any photo ornament."></canvas>
 
           <div id="globe-loading" class="globe-overlay-msg" role="status" aria-live="polite">
             <span class="loading-spinner" aria-hidden="true"></span>
@@ -85,11 +80,11 @@
 
           <div id="globe-fallback" class="globe-overlay-msg" role="alert" hidden>
             <p class="fallback-title">Interactive 3D View Unavailable</p>
-            <p class="fallback-body">Your browser could not initialize WebGL. You can still read the holiday letter and open all four keepsake photos below.</p>
+            <p class="fallback-body">Your browser could not initialize WebGL. You can still read the holiday letter, hang your own wish, and open all keepsake ornaments below.</p>
           </div>
         </div>
 
-        <div class="globe-controls" role="toolbar" aria-label="Snow globe camera and snow controls">
+        <div class="globe-controls" role="toolbar" aria-label="Snow globe controls">
           <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">
             Auto Orbit
           </button>
@@ -100,16 +95,16 @@
             Let It Snow
           </button>
         </div>
-        <p class="globe-hint">Drag to rotate 360° · Scroll or pinch to zoom · Tap any golden photo ornament</p>
+        <p class="globe-hint">Drag to rotate · Tap the tree to shake · Tap the star to sparkle · Tap any ornament</p>
       </section>
 
-      <!-- Right / Bottom: Tilted Cream Stationery Letter + 4 Photo Shortcuts -->
-      <aside class="letter-section" aria-label="Holiday greeting letter and keepsake photos">
+      <!-- Right / Bottom: Haute Couture Tilted Stationery Letter -->
+      <aside class="letter-section" aria-label="Holiday greeting letter and keepsake ornaments">
         <article class="letter-card">
           <div class="letter-inner-border">
             <div class="letter-header">
               <span class="letter-postmark">DEC 25 · <span data-bind="year">2026</span></span>
-              <span class="letter-ornament-icon" aria-hidden="true">❄</span>
+              <span id="ornament-count-badge" class="letter-count">4 Ornaments</span>
             </div>
 
             <p class="letter-salutation">To <span data-bind="recipient">[Recipient Name]</span>,</p>
@@ -121,10 +116,11 @@
             </div>
 
             <div class="photo-shortcuts-block">
-              <p class="shortcuts-label">Keepsake Ornaments</p>
-              <div id="photo-shortcuts" class="photo-shortcuts" role="list" aria-label="Four keepsake photo ornaments">
-                <!-- Populated dynamically from CARD_CONFIG.photos -->
+              <div class="shortcuts-head">
+                <p class="shortcuts-label">On This Tree</p>
+                <button id="btn-letter-hang" class="btn-inline-link" type="button">+ Add Photo / Wish</button>
               </div>
+              <div id="photo-shortcuts" class="photo-shortcuts" role="list" aria-label="Keepsake ornaments on this tree"></div>
             </div>
           </div>
         </article>
@@ -132,18 +128,14 @@
     </main>
   </div>
 
-  <!-- Anti-Flash Golden Flip Photo Modal -->
+  <!-- Anti-Flash Golden Flip Modal (Photos + Handwritten Notes) -->
   <div id="photo-modal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-caption" hidden>
     <div id="modal-backdrop" class="modal-backdrop"></div>
     <div class="modal-stage">
-      <button id="btn-modal-close" class="modal-close" type="button" aria-label="Close photo viewer">
-        ×
-      </button>
+      <button id="btn-modal-close" class="modal-close" type="button" aria-label="Close keepsake viewer">×</button>
 
       <div class="modal-nav-wrap">
-        <button id="btn-modal-prev" class="modal-nav" type="button" aria-label="Previous photo">
-          ‹
-        </button>
+        <button id="btn-modal-prev" class="modal-nav" type="button" aria-label="Previous ornament">‹</button>
 
         <div id="flip-frame" class="flip-frame">
           <div class="flip-glow" aria-hidden="true"></div>
@@ -152,17 +144,77 @@
               <span class="placeholder-shimmer"></span>
             </div>
             <img id="modal-image" class="modal-image" alt="" decoding="async" />
+            <div id="modal-note-paper" class="modal-note-paper" hidden>
+              <span class="note-kicker">HOLIDAY WISH</span>
+              <p id="modal-note-message" class="note-message"></p>
+              <p id="modal-note-author" class="note-author"></p>
+            </div>
           </div>
         </div>
 
-        <button id="btn-modal-next" class="modal-nav" type="button" aria-label="Next photo">
-          ›
-        </button>
+        <button id="btn-modal-next" class="modal-nav" type="button" aria-label="Next ornament">›</button>
       </div>
 
       <div class="modal-footer">
         <p id="modal-caption" class="modal-caption"></p>
+        <p id="modal-wish-text" class="modal-wish-text"></p>
         <p id="modal-counter" class="modal-counter"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive "Hang a Wish & Photo" Composer Modal -->
+  <div id="composer-modal" class="composer-modal" role="dialog" aria-modal="true" aria-labelledby="composer-title" hidden>
+    <div id="composer-backdrop" class="modal-backdrop"></div>
+    <div class="composer-sheet">
+      <div class="composer-inner">
+        <div class="composer-head">
+          <div>
+            <p class="composer-kicker">SHARED TREE · <span data-bind="year">2026</span></p>
+            <h2 id="composer-title" class="composer-title">Hang a photo &amp; <em>wish.</em></h2>
+          </div>
+          <button id="btn-composer-close" class="composer-close" type="button" aria-label="Close wish composer">×</button>
+        </div>
+
+        <form id="composer-form" class="composer-form" novalidate>
+          <div class="field">
+            <label for="input-author">Your Name</label>
+            <input id="input-author" type="text" maxlength="32" placeholder="e.g. Alex" required />
+          </div>
+
+          <div class="field">
+            <label for="input-message">Holiday Message</label>
+            <textarea id="input-message" rows="3" maxlength="280" placeholder="Write a warm note for the tree…" required></textarea>
+            <span id="composer-char-count" class="field-meta">0 / 280</span>
+          </div>
+
+          <div class="field">
+            <label>Ornament Style</label>
+            <div class="style-picker" role="group" aria-label="Ornament style">
+              <button type="button" class="style-chip is-selected" data-ornament-style="polaroid" aria-pressed="true">Polaroid</button>
+              <button type="button" class="style-chip" data-ornament-style="medallion" aria-pressed="false">Gold Medallion</button>
+              <button type="button" class="style-chip" data-ornament-style="note" aria-pressed="false">Paper Note</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="input-photo">Photo or Group Selfie <small>Optional</small></label>
+            <label class="upload-drop" for="input-photo">
+              <span>Choose a photo (auto-compressed for the tree)</span>
+              <input id="input-photo" type="file" accept="image/jpeg,image/png,image/webp" />
+            </label>
+            <div id="composer-photo-preview" class="photo-preview-row" hidden>
+              <img id="composer-preview-img" alt="Selected photo preview" />
+              <button id="btn-clear-photo" type="button" class="btn-inline-link">Remove photo</button>
+            </div>
+          </div>
+
+          <p id="composer-error" class="composer-error" role="alert" hidden></p>
+
+          <button id="btn-submit-wish" class="btn-primary-gold composer-submit" type="submit">
+            Hang on the Tree
+          </button>
+        </form>
       </div>
     </div>
   </div>

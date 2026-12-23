@@ -1,11 +1,13 @@
 import './styles.css';
-import { CARD_CONFIG } from './config';
+import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
 import { SingletonAudioController } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
+import { WishComposerModal } from './wishComposer';
+import { fetchSharedOrnaments, subscribeToOrnaments, type OrnamentRecord } from './supabase';
 
 function bindConfigText(): void {
-  document.title = `Merry Christmas ${CARD_CONFIG.year} · Interactive Snow Globe Card`;
+  document.title = `Merry Christmas ${CARD_CONFIG.year} · Interactive Snow Globe Keepsake`;
 
   document.querySelectorAll<HTMLElement>('[data-bind="recipient"]').forEach((el) => {
     el.textContent = CARD_CONFIG.recipientName;
@@ -18,35 +20,20 @@ function bindConfigText(): void {
   });
 }
 
-function renderPhotoShortcuts(onOpenPhoto: (idx: number) => void): void {
-  const container = document.getElementById('photo-shortcuts');
-  if (!container) return;
-  container.innerHTML = '';
-
-  CARD_CONFIG.photos.forEach((photo, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'photo-thumb-btn';
-    btn.setAttribute('role', 'listitem');
-    btn.setAttribute('aria-label', `Open keepsake photo ${photo.id}: ${photo.caption}`);
-
-    const ring = document.createElement('span');
-    ring.className = 'thumb-ring';
-
-    const img = document.createElement('img');
-    img.src = photo.src;
-    img.alt = photo.alt;
-    img.loading = 'eager';
-    ring.appendChild(img);
-
-    const num = document.createElement('span');
-    num.className = 'thumb-index';
-    num.textContent = `0${photo.id}`;
-
-    btn.append(ring, num);
-    btn.addEventListener('click', () => onOpenPhoto(idx));
-    container.appendChild(btn);
-  });
+function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
+  return {
+    id: rec.id,
+    author: rec.author,
+    message: rec.message,
+    style: rec.style,
+    photoUrl: rec.photo_url,
+    caption: `From ${rec.author}`,
+    alt: rec.photo_url ? `Holiday photo shared by ${rec.author}` : `Holiday wish note from ${rec.author}`,
+    slotAngle: rec.slot_angle,
+    slotY: rec.slot_y,
+    slotRadius: rec.slot_radius,
+    isDefault: false,
+  };
 }
 
 function bootstrap(): void {
@@ -56,14 +43,16 @@ function bootstrap(): void {
   const envelopeCard = document.getElementById('envelope-card')!;
   const btnOpenCard = document.getElementById('btn-open-card') as HTMLButtonElement;
   const btnSkipOpening = document.getElementById('btn-skip-opening') as HTMLButtonElement;
-  const introVideoWrap = document.getElementById('intro-video-wrap')!;
-  const introVideo = document.getElementById('intro-video') as HTMLVideoElement;
 
   const mainStage = document.getElementById('main-stage')!;
+  const btnAddWish = document.getElementById('btn-add-wish') as HTMLButtonElement;
+  const btnLetterHang = document.getElementById('btn-letter-hang') as HTMLButtonElement;
   const btnReplay = document.getElementById('btn-replay') as HTMLButtonElement;
   const btnMusic = document.getElementById('btn-music') as HTMLButtonElement;
   const musicLabel = document.getElementById('music-label')!;
-  const audioStatus = document.getElementById('audio-status')!;
+  const statusToast = document.getElementById('status-toast')!;
+  const countBadge = document.getElementById('ornament-count-badge')!;
+  const shortcutsContainer = document.getElementById('photo-shortcuts')!;
 
   const globeCanvas = document.getElementById('globe-canvas') as HTMLCanvasElement;
   const globeLoading = document.getElementById('globe-loading')!;
@@ -72,36 +61,84 @@ function bootstrap(): void {
   const btnFrontView = document.getElementById('btn-front-view') as HTMLButtonElement;
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
 
-  const audio = new SingletonAudioController(CARD_CONFIG.bgm.src);
-  const photoModal = new PhotoFlipModal(CARD_CONFIG.photos);
-  renderPhotoShortcuts((idx) => photoModal.open(idx));
+  // Live toast helper
+  let toastTimer = 0;
+  const showToast = (msg: string, ms = 3200) => {
+    statusToast.textContent = msg;
+    statusToast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      statusToast.hidden = true;
+    }, ms);
+  };
+
+  // Unified ornaments list (4 curated defaults + live guest ornaments from Supabase)
+  const ornaments: OrnamentDisplayItem[] = [...CARD_CONFIG.defaultOrnaments];
+
+  const audio = new SingletonAudioController(CARD_CONFIG.bgm.primarySrc, CARD_CONFIG.bgm.fallbackSrc);
+  const photoModal = new PhotoFlipModal(ornaments);
+
+  const renderShortcuts = () => {
+    countBadge.textContent = `${ornaments.length} Ornaments`;
+    shortcutsContainer.innerHTML = '';
+
+    ornaments.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'photo-thumb-btn';
+      btn.setAttribute('role', 'listitem');
+      btn.setAttribute('aria-label', `Open keepsake ${idx + 1}: ${item.caption}`);
+
+      const ring = document.createElement('span');
+      ring.className = 'thumb-ring';
+
+      if (item.photoUrl) {
+        const img = document.createElement('img');
+        img.src = item.photoUrl;
+        img.alt = item.alt;
+        img.loading = 'lazy';
+        ring.appendChild(img);
+      } else {
+        const noteGlyph = document.createElement('span');
+        noteGlyph.className = 'thumb-note-glyph';
+        noteGlyph.textContent = '✉';
+        ring.appendChild(noteGlyph);
+      }
+
+      const label = document.createElement('span');
+      label.className = 'thumb-index';
+      label.textContent = item.isDefault ? `0${idx + 1}` : item.author.slice(0, 7);
+
+      btn.append(ring, label);
+      btn.addEventListener('click', () => photoModal.open(idx));
+      shortcutsContainer.appendChild(btn);
+    });
+  };
+  renderShortcuts();
 
   // Audio UI state sync
-  let statusTimer = 0;
   audio.subscribe(({ playing, error }) => {
     btnMusic.setAttribute('aria-pressed', String(playing));
     btnMusic.classList.toggle('is-active', playing);
     musicLabel.textContent = playing ? 'Music On' : 'Music Off';
-    if (error) {
-      audioStatus.textContent = error;
-      audioStatus.hidden = false;
-      window.clearTimeout(statusTimer);
-      statusTimer = window.setTimeout(() => {
-        audioStatus.hidden = true;
-      }, 4500);
-    }
+    if (error) showToast(error, 4500);
   });
 
   btnMusic.addEventListener('click', () => {
     void audio.toggle();
   });
 
-  // Initialize 3D Snow Globe
+  // 3D Glass Snow Globe
   const snowGlobe = new SnowGlobeScene({
     canvas: globeCanvas,
-    photos: CARD_CONFIG.photos,
+    initialOrnaments: ornaments,
     year: CARD_CONFIG.year,
-    onSelectPhoto: (idx) => photoModal.open(idx),
+    onSelectOrnament: (idx) => photoModal.open(idx),
+    onEasterEgg: (kind) => {
+      if (kind === 'tree-shake') showToast('A gentle snow flurry shakes loose from the pine boughs.', 2400);
+      else if (kind === 'star-sparkle') showToast('Starlight cascades down the Christmas tree.', 2400);
+      else if (kind === 'globe-shake') showToast('Snow globe swirled!', 2400);
+    },
     onReady: () => {
       globeLoading.hidden = true;
     },
@@ -113,7 +150,37 @@ function bootstrap(): void {
     },
   });
 
-  // Sync Auto Orbit initial state (respects prefers-reduced-motion)
+  const appendOrnament = (record: OrnamentRecord, announce: boolean) => {
+    if (ornaments.some((o) => o.id === record.id)) return;
+    const item = recordToDisplayItem(record);
+    const newIndex = ornaments.length;
+    ornaments.push(item);
+    photoModal.setItems(ornaments);
+    renderShortcuts();
+    snowGlobe.addOrnament(item, newIndex, true);
+    if (announce) {
+      showToast(`${record.author} hung a new keepsake on the tree!`, 3400);
+    }
+  };
+
+  // Load shared ornaments from Supabase & subscribe to live updates
+  void fetchSharedOrnaments().then((records) => {
+    records.forEach((rec) => appendOrnament(rec, false));
+  });
+  subscribeToOrnaments((rec) => appendOrnament(rec, true));
+
+  // Interactive Wish & Photo Composer
+  const composer = new WishComposerModal({
+    getOrnamentCount: () => ornaments.length,
+    onOrnamentCreated: (record) => {
+      appendOrnament(record, false);
+      showToast('Your keepsake is now hanging on the tree!', 3400);
+    },
+  });
+
+  btnAddWish.addEventListener('click', () => composer.open());
+  btnLetterHang.addEventListener('click', () => composer.open());
+
   const syncAutoOrbitUI = () => {
     const active = snowGlobe.getAutoOrbit();
     btnAutoOrbit.setAttribute('aria-pressed', String(active));
@@ -126,15 +193,13 @@ function bootstrap(): void {
     syncAutoOrbitUI();
   });
 
-  btnFrontView.addEventListener('click', () => {
-    snowGlobe.resetFrontView();
-  });
-
+  btnFrontView.addEventListener('click', () => snowGlobe.resetFrontView());
   btnLetItSnow.addEventListener('click', () => {
-    snowGlobe.triggerSnowBurst();
+    snowGlobe.triggerTreeWobble(0.1, 0.04);
+    snowGlobe.triggerSnowBurst(1.0);
   });
 
-  // Opening Ceremony & Replay Controller
+  // Opening Ceremony & Replay
   let openingTimer = 0;
   let isOpening = false;
   let hasStartedMusicOnce = false;
@@ -142,23 +207,18 @@ function bootstrap(): void {
   const enterMainStage = () => {
     window.clearTimeout(openingTimer);
     isOpening = false;
-    if (!introVideo.paused) {
-      introVideo.pause();
-    }
-    introVideoWrap.hidden = true;
     btnSkipOpening.hidden = true;
     openingOverlay.classList.add('is-dismissed');
     openingOverlay.setAttribute('aria-hidden', 'true');
     mainStage.classList.add('is-visible');
     mainStage.setAttribute('aria-hidden', 'false');
-    snowGlobe.triggerSnowBurst();
+    snowGlobe.triggerSnowBurst(0.75);
   };
 
   const startOpeningSequence = () => {
     if (isOpening) return;
     isOpening = true;
 
-    // Start BGM strictly on first user click (never overlaps on replay)
     if (!hasStartedMusicOnce) {
       hasStartedMusicOnce = true;
       void audio.startFromUserGesture();
@@ -171,32 +231,16 @@ function bootstrap(): void {
     }
 
     btnSkipOpening.hidden = false;
-
-    if (CARD_CONFIG.optional.introVideoSrc) {
-      envelopeCard.hidden = true;
-      introVideoWrap.hidden = false;
-      introVideo.src = CARD_CONFIG.optional.introVideoSrc;
-      introVideo.currentTime = 0;
-      introVideo.onended = () => enterMainStage();
-      introVideo.onerror = () => enterMainStage();
-      void introVideo.play().catch(() => enterMainStage());
-      return;
-    }
-
-    // Crafted envelope unsealing animation
     envelopeCard.classList.add('is-opening');
-    openingTimer = window.setTimeout(() => {
-      enterMainStage();
-    }, 1500);
+    openingTimer = window.setTimeout(() => enterMainStage(), 1450);
   };
 
   const replayOpening = () => {
     photoModal.close();
+    composer.close();
     window.clearTimeout(openingTimer);
     isOpening = false;
-    envelopeCard.hidden = false;
     envelopeCard.classList.remove('is-opening');
-    introVideoWrap.hidden = true;
     btnSkipOpening.hidden = true;
     openingOverlay.classList.remove('is-dismissed');
     openingOverlay.setAttribute('aria-hidden', 'false');

@@ -3,10 +3,8 @@ export interface AudioStateListener {
 }
 
 /**
- * Singleton holiday BGM controller.
- * - Starts only on explicit user gesture (first "Open your Christmas" click or Music toggle).
- * - Guarantees zero overlapping audio tracks on replay or rapid clicks.
- * - Handles playback or load errors gracefully.
+ * Singleton holiday BGM controller with genuine acoustic audio + gentle fade-in
+ * and delicate harp/chime easter-egg plucks.
  */
 export class SingletonAudioController {
   private audio: HTMLAudioElement | null = null;
@@ -14,8 +12,12 @@ export class SingletonAudioController {
   private isStarting = false;
   private lastError: string | null = null;
   private listeners = new Set<AudioStateListener>();
+  private fadeTimer = 0;
 
-  constructor(private readonly src: string) {}
+  constructor(
+    private readonly primarySrc: string,
+    private readonly fallbackSrc: string,
+  ) {}
 
   public subscribe(listener: AudioStateListener): () => void {
     this.listeners.add(listener);
@@ -32,14 +34,16 @@ export class SingletonAudioController {
   private ensureAudio(): HTMLAudioElement {
     if (!this.audio) {
       const el = new Audio();
-      el.src = this.src;
+      const canPlayOgg = el.canPlayType('audio/ogg; codecs="vorbis"') !== '';
+      el.src = canPlayOgg ? this.primarySrc : this.fallbackSrc;
       el.loop = true;
       el.preload = 'auto';
-      el.volume = 0.55;
+      el.volume = 0;
 
       el.addEventListener('play', () => {
         this.isPlaying = true;
         this.lastError = null;
+        this.fadeTo(0.52, 1400);
         this.emit();
       });
 
@@ -49,14 +53,36 @@ export class SingletonAudioController {
       });
 
       el.addEventListener('error', () => {
+        if (el.src !== this.fallbackSrc && this.fallbackSrc) {
+          el.src = this.fallbackSrc;
+          return;
+        }
         this.isPlaying = false;
-        this.lastError = 'Music could not be loaded. Check the audio file or click to retry.';
+        this.lastError = 'Music could not be loaded. Tap "Music Off" to retry.';
         this.emit();
       });
 
       this.audio = el;
     }
     return this.audio;
+  }
+
+  private fadeTo(target: number, durationMs: number): void {
+    if (!this.audio) return;
+    window.clearInterval(this.fadeTimer);
+    const steps = 20;
+    const startVol = this.audio.volume;
+    let step = 0;
+    this.fadeTimer = window.setInterval(() => {
+      if (!this.audio) {
+        window.clearInterval(this.fadeTimer);
+        return;
+      }
+      step++;
+      const t = Math.min(1, step / steps);
+      this.audio.volume = startVol + (target - startVol) * t;
+      if (t >= 1) window.clearInterval(this.fadeTimer);
+    }, durationMs / steps);
   }
 
   public async startFromUserGesture(): Promise<void> {
@@ -79,19 +105,12 @@ export class SingletonAudioController {
   public async toggle(): Promise<void> {
     const el = this.ensureAudio();
     if (this.isPlaying) {
+      window.clearInterval(this.fadeTimer);
       el.pause();
       this.isPlaying = false;
       this.emit();
       return;
     }
     await this.startFromUserGesture();
-  }
-
-  public pause(): void {
-    if (this.audio && !this.audio.paused) {
-      this.audio.pause();
-    }
-    this.isPlaying = false;
-    this.emit();
   }
 }
