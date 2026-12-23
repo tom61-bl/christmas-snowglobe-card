@@ -87,6 +87,8 @@ export class SnowGlobeScene {
   private dragCandidate: { id: string; group: THREE.Group } | null = null;
   private isDraggingOrnament = false;
   private dragLatestSlot: { slotAngle: number; slotY: number; slotRadius: number } | null = null;
+  private placingOrnamentId: string | null = null;
+  private autoOrbitBeforePlacing = false;
 
   private berryDots: THREE.Mesh[] = [];
   private starGroup: THREE.Group | null = null;
@@ -1610,6 +1612,31 @@ export class SnowGlobeScene {
     this.controls = controls;
   }
 
+  public setPlacingOrnamentId(id: string | null): void {
+    if (id && !this.placingOrnamentId) {
+      this.autoOrbitBeforePlacing = this.autoOrbit;
+      this.setAutoOrbit(false);
+    } else if (!id && this.placingOrnamentId) {
+      this.setAutoOrbit(this.autoOrbitBeforePlacing);
+    }
+    this.placingOrnamentId = id;
+    this.opts.canvas.style.cursor = id ? 'crosshair' : 'grab';
+  }
+
+  private computeTreeSlotFromWorldPoint(worldPt: THREE.Vector3): {
+    slotAngle: number;
+    slotY: number;
+    slotRadius: number;
+  } {
+    const localPt = this.treePivot.worldToLocal(worldPt.clone());
+    const clampedLocalY = THREE.MathUtils.clamp(localPt.y, 0.82, 3.32);
+    const slotAngle = Math.atan2(localPt.x, localPt.z);
+    const t = Math.max(0, Math.min(1, (clampedLocalY - 0.80) / 2.65));
+    const slotRadius = Math.max(0.44, 1.36 - t * 0.92);
+    const slotY = clampedLocalY - 0.84;
+    return { slotAngle, slotY, slotRadius };
+  }
+
   private setupInteraction(): void {
     const el = this.opts.canvas;
 
@@ -1627,17 +1654,16 @@ export class SnowGlobeScene {
       this.isDraggingOrnament = false;
       this.dragLatestSlot = null;
 
-      // Check if user pressed down on one of their own ornaments (eligible for free 3D drag)
-      if (this.updateRaycaster(e.clientX, e.clientY)) {
+      // Allow directly dragging ANY user ornament on the 3D tree
+      if (!this.placingOrnamentId && this.updateRaycaster(e.clientX, e.clientY)) {
         const hits = this.raycaster.intersectObjects(this.pickableOrnaments, false);
         if (hits.length > 0) {
           let obj: THREE.Object3D | null = hits[0].object;
           while (obj && !obj.userData.ornamentId) obj = obj.parent;
-          if (obj && obj.userData.isOwn && typeof obj.userData.ornamentId === 'string') {
+          if (obj && typeof obj.userData.ornamentId === 'string') {
             this.dragCandidate = { id: obj.userData.ornamentId, group: obj as THREE.Group };
           }
         } else if (this.starHitMesh && this.raycaster.intersectObject(this.starHitMesh, false).length > 0) {
-          // Long-press star (800ms) launches a 6-comet golden meteor shower + stardust burst!
           this.starHoldTriggered = false;
           window.clearTimeout(this.starHoldTimer);
           this.starHoldTimer = window.setTimeout(() => {
@@ -1667,20 +1693,19 @@ export class SnowGlobeScene {
         if (this.isDraggingOrnament && this.treeDragSurface && this.updateRaycaster(e.clientX, e.clientY)) {
           const hits = this.raycaster.intersectObject(this.treeDragSurface, false);
           if (hits.length > 0) {
-            const localPt = this.treePivot.worldToLocal(hits[0].point.clone());
-            const clampedLocalY = THREE.MathUtils.clamp(localPt.y, 0.72, 2.74);
-            const slotAngle = Math.atan2(localPt.x, localPt.z);
-            const t = (clampedLocalY - 0.68) / 2.15;
-            const slotRadius = Math.max(0.42, 1.22 - t * 0.80);
-            const slotY = clampedLocalY - 0.84;
-            this.placeOrnamentGroup(this.dragCandidate.group, slotAngle, slotY, slotRadius);
-            this.dragLatestSlot = { slotAngle, slotY, slotRadius };
+            const slot = this.computeTreeSlotFromWorldPoint(hits[0].point);
+            this.placeOrnamentGroup(this.dragCandidate.group, slot.slotAngle, slot.slotY, slot.slotRadius);
+            this.dragLatestSlot = slot;
           }
         }
         return;
       }
 
       if (this.pointerDownId !== null) return;
+      if (this.placingOrnamentId) {
+        el.style.cursor = 'crosshair';
+        return;
+      }
       const hitKind = this.classifyHover(e.clientX, e.clientY);
       el.style.cursor = hitKind !== 'none' ? 'pointer' : 'grab';
     });
@@ -1762,6 +1787,21 @@ export class SnowGlobeScene {
 
   private handleTapAt(clientX: number, clientY: number): void {
     if (!this.updateRaycaster(clientX, clientY)) return;
+
+    // In Placement Mode: tapping anywhere on the tree immediately moves the active ornament to that exact 3D branch!
+    if (this.placingOrnamentId) {
+      const grp = this.ornamentGroupsById.get(this.placingOrnamentId);
+      const targets = this.treeDragSurface ? [...this.treeHitMeshes, this.treeDragSurface] : this.treeHitMeshes;
+      const hits = this.raycaster.intersectObjects(targets, false);
+      if (grp && hits.length > 0) {
+        const slot = this.computeTreeSlotFromWorldPoint(hits[0].point);
+        this.placeOrnamentGroup(grp, slot.slotAngle, slot.slotY, slot.slotRadius);
+        this.triggerTreeWobble(0.11, 0.04);
+        this.spawnBurstParticles(hits[0].point, [0xfff2b2, 0xf4c95d, 0xffffff], 28, 0.45, 0.95, 0.06);
+        this.opts.onMoveOrnament(this.placingOrnamentId, slot.slotAngle, slot.slotY, slot.slotRadius);
+      }
+      return;
+    }
 
     const ornHits = this.raycaster.intersectObjects(this.pickableOrnaments, false);
     if (ornHits.length > 0) {

@@ -49,6 +49,11 @@
     <main class="card-layout">
       <!-- Left / Top: Handcrafted Wavy Felt 3D Tree inside Crystal-Clear Snow Globe -->
       <section class="globe-section" aria-label="Interactive 3D Christmas snow globe">
+        <div id="place-banner" class="place-banner" hidden>
+          <span id="txt-place-banner" class="place-banner-text">Tap any branch on the tree to place it</span>
+          <button id="btn-place-done" class="btn-place-done" type="button">Done</button>
+        </div>
+
         <div id="globe-shell" class="globe-shell">
           <canvas id="globe-canvas" class="globe-canvas" aria-label="3D handcrafted felt Christmas tree inside a glass snow globe"></canvas>
 
@@ -184,7 +189,10 @@
       <div class="modal-footer">
         <p id="modal-caption" class="modal-caption"></p>
         <p id="modal-wish-text" class="modal-wish-text"></p>
-        <p id="modal-counter" class="modal-counter"></p>
+        <div class="modal-footer-actions">
+          <p id="modal-counter" class="modal-counter"></p>
+          <button id="btn-modal-move" class="btn-modal-move" type="button">Move Position on Tree</button>
+        </div>
       </div>
     </div>
   </div>

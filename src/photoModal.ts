@@ -18,8 +18,10 @@ export class PhotoFlipModal {
   private btnClose: HTMLButtonElement;
   private btnPrev: HTMLButtonElement;
   private btnNext: HTMLButtonElement;
+  private btnMove: HTMLButtonElement;
 
   private items: OrnamentDisplayItem[];
+  private onRequestMove?: (id: string) => void;
   private currentIndex = 0;
   private isOpen = false;
   private requestToken = 0;
@@ -27,8 +29,9 @@ export class PhotoFlipModal {
   private touchStartY = 0;
   private previouslyFocused: HTMLElement | null = null;
 
-  constructor(items: OrnamentDisplayItem[]) {
+  constructor(items: OrnamentDisplayItem[], onRequestMove?: (id: string) => void) {
     this.items = items;
+    this.onRequestMove = onRequestMove;
     this.modalEl = document.getElementById('photo-modal')!;
     this.backdropEl = document.getElementById('modal-backdrop')!;
     this.flipFrameEl = document.getElementById('flip-frame')!;
@@ -45,6 +48,7 @@ export class PhotoFlipModal {
     this.btnClose = document.getElementById('btn-modal-close') as HTMLButtonElement;
     this.btnPrev = document.getElementById('btn-modal-prev') as HTMLButtonElement;
     this.btnNext = document.getElementById('btn-modal-next') as HTMLButtonElement;
+    this.btnMove = document.getElementById('btn-modal-move') as HTMLButtonElement;
 
     this.bindEvents();
   }
@@ -58,6 +62,12 @@ export class PhotoFlipModal {
     this.backdropEl.addEventListener('click', () => this.close());
     this.btnPrev.addEventListener('click', () => this.step(-1));
     this.btnNext.addEventListener('click', () => this.step(1));
+    this.btnMove.addEventListener('click', () => {
+      const current = this.items[this.currentIndex];
+      if (!current) return;
+      this.close();
+      this.onRequestMove?.(current.id);
+    });
 
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
@@ -145,6 +155,7 @@ export class PhotoFlipModal {
     this.captionEl.textContent = t.modalFrom(item.author);
     this.wishTextEl.textContent = item.photoUrl ? item.message : '';
     this.counterEl.textContent = `${index + 1} / ${this.items.length}`;
+    this.btnMove.textContent = t.modalMoveOnTree;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startClass = direction >= 0 ? 'is-flipped-right' : 'is-flipped-left';

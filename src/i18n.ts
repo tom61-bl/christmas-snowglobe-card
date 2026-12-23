@@ -33,6 +33,9 @@ export interface Translations {
   engravePlaceholder: string;
   engraveSave: string;
   engraveHint: string;
+  placeBannerTitle: string;
+  placeBannerDone: string;
+  modalMoveOnTree: string;
   toastTreeShake: string;
   toastStarSparkle: string;
   toastStarWish: string;
@@ -119,6 +122,9 @@ const EN: Translations = {
   engravePlaceholder: 'Prefix before 2026 (e.g. ALEX)',
   engraveSave: 'Save to Tree',
   engraveHint: 'Live 3D preview · Tap pedestal anytime to edit',
+  placeBannerTitle: 'Tap any branch on the tree to place it (drag to rotate 360°)',
+  placeBannerDone: 'Done',
+  modalMoveOnTree: 'Move Position on Tree',
   toastTreeShake: 'A gentle snow flurry shakes loose from the felt boughs.',
   toastStarSparkle: 'Golden starlight ripples across the Christmas tree.',
   toastStarWish: '✦ A shooting star crossed the winter sky — make a wish for 2026!',
@@ -211,6 +217,9 @@ const ZH: Translations = {
   engravePlaceholder: '输入 2026 前的前缀（如 岁安 / TOM）',
   engraveSave: '同步刻字',
   engraveHint: '边输入边在 3D 底座实时浮现 · 点击底座随时修改',
+  placeBannerTitle: '点击圣诞树任意枝头即可摆放到那里（拖动可 360° 旋转选背面）',
+  placeBannerDone: '完成摆位',
+  modalMoveOnTree: '调整树上位置',
   toastTreeShake: '毛毡树枝轻轻晃动，抖落了一阵细雪。',
   toastStarSparkle: '金色星光顺着圣诞树与小宫灯缓缓流淌。',
   toastStarWish: '✦ 流星划过冬夜——闭上眼睛，为 2026 许个愿吧！',

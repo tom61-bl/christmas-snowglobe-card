@@ -59,6 +59,8 @@ function bootstrap(): void {
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
   const btnGlassDome = document.getElementById('btn-glass-dome') as HTMLButtonElement;
   const btnCandlelight = document.getElementById('btn-candlelight') as HTMLButtonElement;
+  const placeBanner = document.getElementById('place-banner')!;
+  const btnPlaceDone = document.getElementById('btn-place-done') as HTMLButtonElement;
 
   // Live Inline 3D Pedestal Engraving Bar
   const engraveBar = document.getElementById('engrave-bar')!;
@@ -96,7 +98,8 @@ function bootstrap(): void {
 
   const ornaments: OrnamentDisplayItem[] = [];
   const audio = new SingletonAudioController(CARD_CONFIG.bgm.primarySrc, CARD_CONFIG.bgm.fallbackSrc);
-  const photoModal = new PhotoFlipModal(ornaments);
+  let enterPlacementMode: (id: string) => void = () => {};
+  const photoModal = new PhotoFlipModal(ornaments, (id) => enterPlacementMode(id));
   let isAudioPlaying = false;
 
   const setText = (id: string, value: string) => {
@@ -195,6 +198,8 @@ function bootstrap(): void {
     inputEngravePrefix.placeholder = t.engravePlaceholder;
     btnEngraveSave.textContent = t.engraveSave;
     setText('txt-engrave-hint', t.engraveHint);
+    setText('txt-place-banner', t.placeBannerTitle);
+    btnPlaceDone.textContent = t.placeBannerDone;
 
     setText('lbl-author', t.fieldAuthor);
     setText('lbl-photo', t.fieldPhoto);
@@ -376,12 +381,25 @@ function bootstrap(): void {
     },
   });
 
+  enterPlacementMode = (id: string) => {
+    placeBanner.hidden = false;
+    snowGlobe.setPlacingOrnamentId(id);
+    placeBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const exitPlacementMode = () => {
+    placeBanner.hidden = true;
+    snowGlobe.setPlacingOrnamentId(null);
+  };
+
+  btnPlaceDone.addEventListener('click', exitPlacementMode);
+
   const composer = new WishComposerModal({
     getTreeSlug: () => treeSlug,
     getOrnamentCount: () => ornaments.length,
     onOrnamentCreated: (record) => {
       appendOrnament(record, false, true);
-      showToast(i18n.t.toastHungSuccess, 3600);
+      enterPlacementMode(record.id);
     },
   });
 
