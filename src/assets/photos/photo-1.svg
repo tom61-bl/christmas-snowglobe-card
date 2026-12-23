@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+  <defs>
+    <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#132b24"/>
+      <stop offset="65%" stop-color="#22453a"/>
+      <stop offset="100%" stop-color="#3c5a4c"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="50%" cy="48%" r="42%">
+      <stop offset="0%" stop-color="#f5dda9" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#f5dda9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="720" fill="url(#sky1)"/>
+  <circle cx="480" cy="340" r="280" fill="url(#glow1)"/>
+  <g fill="#fffcf1" opacity="0.75">
+    <circle cx="150" cy="120" r="3"/><circle cx="290" cy="95" r="2.2"/><circle cx="670" cy="110" r="3.2"/>
+    <circle cx="810" cy="160" r="2.5"/><circle cx="210" cy="240" r="2"/><circle cx="760" cy="270" r="2.8"/>
+    <circle cx="380" cy="140" r="1.8"/><circle cx="590" cy="160" r="2.4"/>
+  </g>
+  <path d="M0 540 Q240 480 480 520 T960 510 L960 720 L0 720 Z" fill="#efe9dc"/>
+  <path d="M0 585 Q320 545 640 575 T960 560 L960 720 L0 720 Z" fill="#fffcf1"/>
+  <!-- Cozy winter cabin -->
+  <g transform="translate(340, 310)">
+    <rect x="40" y="95" width="200" height="125" rx="4" fill="#6b3e2e"/>
+    <polygon points="16,102 140,18 264,102" fill="#fffcf1"/>
+    <polygon points="28,102 140,28 252,102" fill="#8d2432"/>
+    <rect x="195" y="34" width="26" height="46" fill="#5b3226"/>
+    <rect x="78" y="132" width="46" height="46" rx="3" fill="#f7d388"/>
+    <rect x="156" y="132" width="46" height="46" rx="3" fill="#f7d388"/>
+    <path d="M101 132 V178 M78 155 H124 M179 132 V178 M156 155 H202" stroke="#6b3e2e" stroke-width="3"/>
+    <rect x="128" y="162" width="24" height="58" rx="2" fill="#44241b"/>
+  </g>
+  <!-- Pine silhouettes -->
+  <g fill="#17332a">
+    <polygon points="150,535 215,340 280,535"/>
+    <polygon points="695,530 755,355 815,530"/>
+  </g>
+  <text x="480" y="668" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="26" fill="#6e645e">Winter Cabin · Photo 01 Placeholder (Landscape 4:3)</text>
+</svg>

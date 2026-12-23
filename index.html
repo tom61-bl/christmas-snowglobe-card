@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f241d" />
+  <title>Merry Christmas 2026 · Interactive Snow Globe Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400..500;1,9..144,400..500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Subtle ambient floating gold particles -->
+  <div class="ambient-sparkles" aria-hidden="true">
+    <span class="sparkle s1"></span>
+    <span class="sparkle s2"></span>
+    <span class="sparkle s3"></span>
+    <span class="sparkle s4"></span>
+    <span class="sparkle s5"></span>
+    <span class="sparkle s6"></span>
+    <span class="sparkle s7"></span>
+    <span class="sparkle s8"></span>
+  </div>
+
+  <!-- Opening Ceremony Overlay -->
+  <section id="opening-overlay" class="opening-overlay" aria-label="Christmas card cover">
+    <div class="envelope-stage">
+      <div id="envelope-card" class="envelope-card" role="region" aria-label="Sealed Christmas letter">
+        <div class="envelope-flap" aria-hidden="true"></div>
+        <div class="envelope-inner-frame">
+          <p class="envelope-kicker">A Holiday Keepsake · <span data-bind="year">2026</span></p>
+          <h1 class="envelope-title">A Christmas Letter<br /><em>for you.</em></h1>
+          <p class="envelope-recipient">To <span data-bind="recipient">[Recipient Name]</span></p>
+          <div class="wax-seal" aria-hidden="true">
+            <span>★</span>
+          </div>
+          <button id="btn-open-card" class="btn-primary-gold" type="button">
+            Open your Christmas
+          </button>
+          <p class="envelope-hint">Includes holiday music &amp; an interactive 3D snow globe</p>
+        </div>
+      </div>
+
+      <!-- Optional intro video container (used only if config.optional.introVideoSrc is provided) -->
+      <div id="intro-video-wrap" class="intro-video-wrap" hidden>
+        <video id="intro-video" playsinline preload="auto" aria-label="Christmas opening video"></video>
+      </div>
+
+      <button id="btn-skip-opening" class="btn-skip" type="button" hidden>
+        Skip Animation
+      </button>
+    </div>
+  </section>
+
+  <!-- Main Interactive Card Stage -->
+  <div id="main-stage" class="main-stage" aria-hidden="true">
+    <header class="top-bar">
+      <div class="brand-mark">
+        <span class="brand-star" aria-hidden="true">✦</span>
+        <span class="brand-text">Christmas Keepsake · <span data-bind="year">2026</span></span>
+      </div>
+      <div class="top-actions">
+        <button id="btn-replay" class="btn-ghost-gold" type="button" aria-label="Replay opening animation">
+          Replay Opening
+        </button>
+        <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false" aria-label="Toggle Christmas music">
+          <span class="music-dot" aria-hidden="true"></span>
+          <span id="music-label">Music Off</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="audio-status" class="status-toast" role="status" aria-live="polite" hidden></div>
+
+    <main class="card-layout">
+      <!-- Left / Top: Real-Time 3D Glass Snow Globe -->
+      <section class="globe-section" aria-label="Interactive 3D Christmas snow globe">
+        <div id="globe-shell" class="globe-shell">
+          <canvas id="globe-canvas" class="globe-canvas" aria-label="3D Christmas snow globe. Drag to rotate, scroll or pinch to zoom, tap golden photo ornaments to view memories."></canvas>
+
+          <div id="globe-loading" class="globe-overlay-msg" role="status" aria-live="polite">
+            <span class="loading-spinner" aria-hidden="true"></span>
+            <span>Preparing your snow globe…</span>
+          </div>
+
+          <div id="globe-fallback" class="globe-overlay-msg" role="alert" hidden>
+            <p class="fallback-title">Interactive 3D View Unavailable</p>
+            <p class="fallback-body">Your browser could not initialize WebGL. You can still read the holiday letter and open all four keepsake photos below.</p>
+          </div>
+        </div>
+
+        <div class="globe-controls" role="toolbar" aria-label="Snow globe camera and snow controls">
+          <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">
+            Auto Orbit
+          </button>
+          <button id="btn-front-view" class="btn-control" type="button">
+            Front View
+          </button>
+          <button id="btn-let-it-snow" class="btn-control" type="button">
+            Let It Snow
+          </button>
+        </div>
+        <p class="globe-hint">Drag to rotate 360° · Scroll or pinch to zoom · Tap any golden photo ornament</p>
+      </section>
+
+      <!-- Right / Bottom: Tilted Cream Stationery Letter + 4 Photo Shortcuts -->
+      <aside class="letter-section" aria-label="Holiday greeting letter and keepsake photos">
+        <article class="letter-card">
+          <div class="letter-inner-border">
+            <div class="letter-header">
+              <span class="letter-postmark">DEC 25 · <span data-bind="year">2026</span></span>
+              <span class="letter-ornament-icon" aria-hidden="true">❄</span>
+            </div>
+
+            <p class="letter-salutation">To <span data-bind="recipient">[Recipient Name]</span>,</p>
+            <h2 class="letter-heading">Merry Christmas!</h2>
+            <p class="letter-body" data-bind="greeting">Merry Christmas</p>
+
+            <div class="letter-divider" aria-hidden="true">
+              <span></span><i>✦</i><span></span>
+            </div>
+
+            <div class="photo-shortcuts-block">
+              <p class="shortcuts-label">Keepsake Ornaments</p>
+              <div id="photo-shortcuts" class="photo-shortcuts" role="list" aria-label="Four keepsake photo ornaments">
+                <!-- Populated dynamically from CARD_CONFIG.photos -->
+              </div>
+            </div>
+          </div>
+        </article>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Anti-Flash Golden Flip Photo Modal -->
+  <div id="photo-modal" class="photo-modal" role="dialog" aria-modal="true" aria-labelledby="modal-caption" hidden>
+    <div id="modal-backdrop" class="modal-backdrop"></div>
+    <div class="modal-stage">
+      <button id="btn-modal-close" class="modal-close" type="button" aria-label="Close photo viewer">
+        ×
+      </button>
+
+      <div class="modal-nav-wrap">
+        <button id="btn-modal-prev" class="modal-nav" type="button" aria-label="Previous photo">
+          ‹
+        </button>
+
+        <div id="flip-frame" class="flip-frame">
+          <div class="flip-glow" aria-hidden="true"></div>
+          <div id="flip-card" class="flip-card">
+            <div id="flip-placeholder" class="flip-placeholder" aria-hidden="true">
+              <span class="placeholder-shimmer"></span>
+            </div>
+            <img id="modal-image" class="modal-image" alt="" decoding="async" />
+          </div>
+        </div>
+
+        <button id="btn-modal-next" class="modal-nav" type="button" aria-label="Next photo">
+          ›
+        </button>
+      </div>
+
+      <div class="modal-footer">
+        <p id="modal-caption" class="modal-caption"></p>
+        <p id="modal-counter" class="modal-counter"></p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

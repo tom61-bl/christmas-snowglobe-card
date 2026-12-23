@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="960" viewBox="0 0 720 960">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1b3029"/>
+      <stop offset="100%" stop-color="#2c1d22"/>
+    </linearGradient>
+    <radialGradient id="candle" cx="50%" cy="46%" r="38%">
+      <stop offset="0%" stop-color="#ffe6a7" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#ffe6a7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="720" height="960" fill="url(#bg2)"/>
+  <circle cx="360" cy="430" r="290" fill="url(#candle)"/>
+  <!-- Warm hearth mug & holly -->
+  <rect x="110" y="660" width="500" height="18" rx="9" fill="#d8b980" opacity="0.35"/>
+  <g transform="translate(230, 390)">
+    <rect x="35" y="90" width="190" height="175" rx="24" fill="#fffcf1"/>
+    <path d="M225 128 C275 128 275 218 225 218" fill="none" stroke="#fffcf1" stroke-width="22" stroke-linecap="round"/>
+    <ellipse cx="130" cy="96" rx="90" ry="20" fill="#7a422b"/>
+    <ellipse cx="110" cy="94" rx="20" ry="8" fill="#fffcf1"/>
+    <ellipse cx="152" cy="98" rx="18" ry="7" fill="#fffcf1"/>
+    <path d="M95 55 Q80 25 100 -5 M135 50 Q150 20 130 -15 M168 58 Q182 32 165 5" fill="none" stroke="#f5dda9" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+    <circle cx="130" cy="178" r="26" fill="none" stroke="#d8b980" stroke-width="3"/>
+    <path d="M130 158 L135 172 L150 172 L138 181 L142 195 L130 186 L118 195 L122 181 L110 172 L125 172 Z" fill="#8d2432"/>
+  </g>
+  <g fill="#f2ddb2" opacity="0.8">
+    <circle cx="170" cy="190" r="3"/><circle cx="540" cy="210" r="3.5"/><circle cx="480" cy="130" r="2.5"/><circle cx="240" cy="260" r="2"/>
+  </g>
+  <text x="360" y="860" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#f2ddb2">Warm Cocoa · Photo 02 Placeholder (Portrait 3:4)</text>
+</svg>
