@@ -142,7 +142,7 @@ export class PhotoFlipModal {
     const t = i18n.t;
 
     this.hideContentImmediately();
-    this.captionEl.textContent = item.isDefault ? item.caption : t.modalFrom(item.author);
+    this.captionEl.textContent = t.modalFrom(item.author);
     this.wishTextEl.textContent = item.photoUrl ? item.message : '';
     this.counterEl.textContent = `${index + 1} / ${this.items.length}`;
 

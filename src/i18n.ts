@@ -28,6 +28,7 @@ export interface Translations {
   merryChristmas: string;
   greetingBody: string;
   onThisTree: string;
+  emptyTreeHint: string;
   ornamentCount: (n: number) => string;
   addWishInline: string;
   addPictureInline: string;
@@ -35,6 +36,7 @@ export interface Translations {
   toastStarSparkle: string;
   toastGlobeShake: string;
   toastHungSuccess: string;
+  toastMovedSuccess: string;
   toastFriendHung: (author: string) => string;
   toastAudioBlocked: string;
   toastAudioError: string;
@@ -91,19 +93,21 @@ const EN: Translations = {
   frontView: 'Front View',
   letItSnow: 'Let It Snow',
   glassDome: 'Glass Dome',
-  globeHint: 'Drag to rotate 360° · Tap the tree to shake · Tap the star to sparkle · Tap any ornament',
+  globeHint: 'Drag globe to rotate · Drag your own wish/photo to move · Tap tree to shake · Tap star to sparkle',
   salutationPrefix: 'To ',
   recipientPlaceholder: '[Recipient Name]',
   merryChristmas: 'Merry Christmas!',
   greetingBody: 'Merry Christmas',
   onThisTree: 'On This Tree',
+  emptyTreeHint: 'No ornaments yet — hang the first wish or photo on the tree!',
   ornamentCount: (n) => `${n} Ornaments`,
   addWishInline: '+ Wish',
   addPictureInline: '+ Picture',
   toastTreeShake: 'A gentle snow flurry shakes loose from the felt boughs.',
   toastStarSparkle: 'Golden starlight ripples across the Christmas tree.',
   toastGlobeShake: 'Snow globe swirled!',
-  toastHungSuccess: 'Your keepsake is now hanging on the tree!',
+  toastHungSuccess: 'Hung on the tree! Press & drag it anytime to move it.',
+  toastMovedSuccess: 'Position saved on the tree!',
   toastFriendHung: (author) => `${author} just hung a new keepsake on the tree!`,
   toastAudioBlocked: 'Playback was paused by the browser. Tap "Music Off" to play Jingle Bells.',
   toastAudioError: 'Music could not be loaded. Tap "Music Off" to retry.',
@@ -160,19 +164,21 @@ const ZH: Translations = {
   frontView: '正面回正',
   letItSnow: '飘落雪花',
   glassDome: '玻璃球罩',
-  globeHint: '拖动 360° 欣赏 · 点树轻轻摇晃掉雪 · 点树顶星绽放金光 · 点挂件翻牌',
+  globeHint: '拖动旋转 360° · 按住拖动自己挂的信/照片可自由移动 · 点树摇晃掉雪 · 点星流光',
   salutationPrefix: '致 ',
   recipientPlaceholder: '亲爱的朋友',
   merryChristmas: '圣诞快乐！',
   greetingBody: 'Merry Christmas · 愿你的冬日充满细碎的温暖与惊喜。',
   onThisTree: '树上的心意',
+  emptyTreeHint: '树上还没有挂件，快来挂上第一句祝福或照片吧！',
   ornamentCount: (n) => `共 ${n} 件挂件`,
   addWishInline: '+ 写祝福',
   addPictureInline: '+ 贴照片',
   toastTreeShake: '毛毡树枝轻轻晃动，抖落了一阵细雪。',
   toastStarSparkle: '金色星光顺着圣诞树缓缓流淌。',
   toastGlobeShake: '水晶球摇起了一阵漫天飞雪！',
-  toastHungSuccess: '你的心意已经稳稳挂上圣诞树啦！',
+  toastHungSuccess: '已挂上圣诞树！按住拖动它即可自由调整位置。',
+  toastMovedSuccess: '新位置已保存！',
   toastFriendHung: (author) => `${author} 刚刚往圣诞树上挂了新心意！`,
   toastAudioBlocked: '浏览器拦截了自动播放，请点击「音乐已关」开启 Jingle Bells。',
   toastAudioError: '音乐加载失败，请点击音乐按钮重试。',

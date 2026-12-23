@@ -700,6 +700,15 @@ textarea:focus-visible {
   overflow-y: auto;
 }
 
+.empty-tree-hint {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--wrap-ink-soft);
+}
+
 .photo-thumb-btn {
   display: flex;
   flex-direction: column;

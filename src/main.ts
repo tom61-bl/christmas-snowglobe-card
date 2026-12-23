@@ -5,9 +5,16 @@ import { SingletonAudioController } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
-import { fetchSharedOrnaments, subscribeToOrnaments, type OrnamentRecord } from './supabase';
+import {
+  fetchSharedOrnaments,
+  getOwnedOrnamentIds,
+  markOrnamentOwned,
+  subscribeToOrnaments,
+  updateOrnamentPosition,
+  type OrnamentRecord,
+} from './supabase';
 
-function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
+function recordToDisplayItem(rec: OrnamentRecord, isOwn: boolean): OrnamentDisplayItem {
   return {
     id: rec.id,
     author: rec.author,
@@ -19,7 +26,7 @@ function recordToDisplayItem(rec: OrnamentRecord): OrnamentDisplayItem {
     slotAngle: rec.slot_angle,
     slotY: rec.slot_y,
     slotRadius: rec.slot_radius,
-    isDefault: false,
+    isOwn,
   };
 }
 
@@ -71,12 +78,20 @@ function bootstrap(): void {
     countBadge.textContent = i18n.t.ornamentCount(ornaments.length);
     shortcutsContainer.innerHTML = '';
 
+    if (ornaments.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-tree-hint';
+      empty.textContent = i18n.t.emptyTreeHint;
+      shortcutsContainer.appendChild(empty);
+      return;
+    }
+
     ornaments.forEach((item, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'photo-thumb-btn';
       btn.setAttribute('role', 'listitem');
-      btn.setAttribute('aria-label', `${idx + 1}: ${item.isDefault ? item.caption : i18n.t.modalFrom(item.author)}`);
+      btn.setAttribute('aria-label', `${idx + 1}: ${i18n.t.modalFrom(item.author)}`);
 
       const ring = document.createElement('span');
       ring.className = 'thumb-ring';
@@ -96,7 +111,7 @@ function bootstrap(): void {
 
       const label = document.createElement('span');
       label.className = 'thumb-index';
-      label.textContent = item.isDefault ? `0${idx + 1}` : item.author.slice(0, 7);
+      label.textContent = item.author.slice(0, 8);
 
       btn.append(ring, label);
       btn.addEventListener('click', () => photoModal.open(idx));
@@ -184,6 +199,16 @@ function bootstrap(): void {
     initialOrnaments: ornaments,
     year: CARD_CONFIG.year,
     onSelectOrnament: (idx) => photoModal.open(idx),
+    onMoveOrnament: (id, slotAngle, slotY, slotRadius) => {
+      const target = ornaments.find((o) => o.id === id);
+      if (target) {
+        target.slotAngle = slotAngle;
+        target.slotY = slotY;
+        target.slotRadius = slotRadius;
+      }
+      void updateOrnamentPosition(id, slotAngle, slotY, slotRadius);
+      showToast(i18n.t.toastMovedSuccess, 2200);
+    },
     onEasterEgg: (kind) => {
       if (kind === 'tree-shake') showToast(i18n.t.toastTreeShake, 2400);
       else if (kind === 'star-sparkle') showToast(i18n.t.toastStarSparkle, 2400);
@@ -200,9 +225,15 @@ function bootstrap(): void {
     },
   });
 
-  const appendOrnament = (record: OrnamentRecord, announce: boolean) => {
+  const ownedIds = getOwnedOrnamentIds();
+
+  const appendOrnament = (record: OrnamentRecord, announce: boolean, markAsOwn = false) => {
     if (ornaments.some((o) => o.id === record.id)) return;
-    const item = recordToDisplayItem(record);
+    if (markAsOwn) {
+      ownedIds.add(record.id);
+      markOrnamentOwned(record.id);
+    }
+    const item = recordToDisplayItem(record, ownedIds.has(record.id));
     const newIndex = ornaments.length;
     ornaments.push(item);
     photoModal.setItems(ornaments);
@@ -214,15 +245,26 @@ function bootstrap(): void {
   };
 
   void fetchSharedOrnaments().then((records) => {
-    records.forEach((rec) => appendOrnament(rec, false));
+    records.forEach((rec) => appendOrnament(rec, false, false));
   });
-  subscribeToOrnaments((rec) => appendOrnament(rec, true));
+  subscribeToOrnaments(
+    (rec) => appendOrnament(rec, true, false),
+    (rec) => {
+      const target = ornaments.find((o) => o.id === rec.id);
+      if (target) {
+        target.slotAngle = rec.slot_angle;
+        target.slotY = rec.slot_y;
+        target.slotRadius = rec.slot_radius;
+      }
+      snowGlobe.updateOrnamentSlot(rec.id, rec.slot_angle, rec.slot_y, rec.slot_radius);
+    },
+  );
 
   const composer = new WishComposerModal({
     getOrnamentCount: () => ornaments.length,
     onOrnamentCreated: (record) => {
-      appendOrnament(record, false);
-      showToast(i18n.t.toastHungSuccess, 3400);
+      appendOrnament(record, false, true);
+      showToast(i18n.t.toastHungSuccess, 3600);
     },
   });
 

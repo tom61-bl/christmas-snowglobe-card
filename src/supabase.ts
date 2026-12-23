@@ -118,7 +118,28 @@ export async function createSharedOrnament(input: NewOrnamentInput): Promise<Orn
   };
 }
 
-export function subscribeToOrnaments(onInsert: (record: OrnamentRecord) => void): () => void {
+export async function updateOrnamentPosition(
+  id: string,
+  slot_angle: number,
+  slot_y: number,
+  slot_radius: number,
+): Promise<void> {
+  const sb = getClient();
+  if (!sb || id.startsWith('local-')) return;
+  try {
+    await sb
+      .from('ornaments')
+      .update({ slot_angle, slot_y, slot_radius })
+      .eq('id', id);
+  } catch {
+    // ignore offline errors
+  }
+}
+
+export function subscribeToOrnaments(
+  onInsert: (record: OrnamentRecord) => void,
+  onUpdate?: (record: OrnamentRecord) => void,
+): () => void {
   const sb = getClient();
   if (!sb) return () => {};
 
@@ -138,11 +159,48 @@ export function subscribeToOrnaments(onInsert: (record: OrnamentRecord) => void)
         }
       },
     )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'ornaments',
+        filter: `tree_slug=eq.${TREE_SLUG}`,
+      },
+      (payload) => {
+        if (payload.new && onUpdate) {
+          onUpdate(payload.new as OrnamentRecord);
+        }
+      },
+    )
     .subscribe();
 
   return () => {
     void sb.removeChannel(channel);
   };
+}
+
+const OWNED_STORAGE_KEY = 'xmas-snowglobe-owned-ornaments';
+
+export function getOwnedOrnamentIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(OWNED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function markOrnamentOwned(id: string): void {
+  const set = getOwnedOrnamentIds();
+  set.add(id);
+  try {
+    window.localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore private mode errors
+  }
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {

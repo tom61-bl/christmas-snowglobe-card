@@ -8,6 +8,7 @@ export interface SnowGlobeOptions {
   initialOrnaments: OrnamentDisplayItem[];
   year: string;
   onSelectOrnament: (index: number) => void;
+  onMoveOrnament: (id: string, slotAngle: number, slotY: number, slotRadius: number) => void;
   onEasterEgg: (kind: 'tree-shake' | 'star-sparkle' | 'globe-shake') => void;
   onReady: () => void;
   onError: (message: string) => void;
@@ -24,10 +25,10 @@ interface PopInEntry {
   progress: number;
 }
 
-const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 1.24, 8.2);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.44, 0);
-const GLOBE_RADIUS = 2.12;
-const GLOBE_CENTER_Y = 0.56;
+const DEFAULT_CAMERA_POS = new THREE.Vector3(0, 1.38, 8.85);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.58, 0);
+const GLOBE_RADIUS = 2.28;
+const GLOBE_CENTER_Y = 0.68;
 
 export class SnowGlobeScene {
   private renderer: THREE.WebGLRenderer | null = null;
@@ -42,11 +43,17 @@ export class SnowGlobeScene {
   private glassGroup = new THREE.Group();
 
   private pickableOrnaments: THREE.Object3D[] = [];
+  private ornamentGroupsById = new Map<string, THREE.Group>();
   private treeHitMeshes: THREE.Object3D[] = [];
+  private treeDragSurface: THREE.Mesh | null = null;
   private starHitMesh: THREE.Object3D | null = null;
   private pedestalHitMesh: THREE.Object3D | null = null;
   private ornamentIds = new Set<string>();
   private popInQueue: PopInEntry[] = [];
+
+  private dragCandidate: { id: string; group: THREE.Group } | null = null;
+  private isDraggingOrnament = false;
+  private dragLatestSlot: { slotAngle: number; slotY: number; slotRadius: number } | null = null;
 
   private berryDots: THREE.Mesh[] = [];
   private starGroup: THREE.Group | null = null;
@@ -471,13 +478,20 @@ export class SnowGlobeScene {
   }
 
   private buildHandcraftedFeltTree(): void {
-    // Dark ribbed wood trunk
+    // Tall dark ribbed wood trunk (clearly exposed beneath bottom felt skirt!)
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.15, 0.19, 0.62, 18),
+      new THREE.CylinderGeometry(0.11, 0.20, 2.72, 20),
       new THREE.MeshStandardMaterial({ color: 0x3b2216, roughness: 0.92, metalness: 0.02 }),
     );
-    trunk.position.y = 0.28;
+    trunk.position.y = 1.36;
     this.treePivot.add(trunk);
+
+    // Invisible conical drag-surface collider for smooth 3D repositioning of user's own ornaments
+    const dragSurfaceGeo = new THREE.ConeGeometry(1.26, 2.38, 36, 1, true);
+    const dragSurfaceMat = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+    this.treeDragSurface = new THREE.Mesh(dragSurfaceGeo, dragSurfaceMat);
+    this.treeDragSurface.position.y = 1.82;
+    this.treePivot.add(this.treeDragSurface);
 
     const feltTexA = this.createHandPaintedFeltTexture('#2e603d', '#1c3e26');
     const feltTexB = this.createHandPaintedFeltTexture('#346843', '#20452b');
@@ -493,18 +507,17 @@ export class SnowGlobeScene {
       metalness: 0.01,
     });
 
-    // 7 organically draped wavy felt skirts (bottom to pointed crown)
+    // 6 tall, gracefully spaced wavy felt skirts — ZERO overlap between tiers, exposed lower trunk!
     const skirts = [
-      { y: 0.36, topR: 0.56, botR: 1.24, h: 0.58, waves: 7, ampY: 0.085, ampR: 0.09, phase: 0.2, thick: 0.056 },
-      { y: 0.72, topR: 0.48, botR: 1.12, h: 0.56, waves: 7, ampY: 0.08, ampR: 0.085, phase: 1.1, thick: 0.052 },
-      { y: 1.06, topR: 0.41, botR: 0.98, h: 0.54, waves: 6, ampY: 0.075, ampR: 0.08, phase: 2.0, thick: 0.05 },
-      { y: 1.38, topR: 0.34, botR: 0.85, h: 0.52, waves: 6, ampY: 0.068, ampR: 0.072, phase: 0.6, thick: 0.048 },
-      { y: 1.68, topR: 0.26, botR: 0.71, h: 0.5, waves: 6, ampY: 0.06, ampR: 0.065, phase: 1.7, thick: 0.045 },
-      { y: 1.98, topR: 0.16, botR: 0.54, h: 0.48, waves: 5, ampY: 0.052, ampR: 0.052, phase: 2.8, thick: 0.042 },
-      { y: 2.26, topR: 0.012, botR: 0.36, h: 0.52, waves: 5, ampY: 0.042, ampR: 0.04, phase: 0.9, thick: 0.038 },
+      { y: 0.68, topR: 0.36, botR: 1.18, h: 0.30, waves: 7, ampY: 0.042, ampR: 0.075, phase: 0.2, thick: 0.036 },
+      { y: 1.07, topR: 0.30, botR: 1.00, h: 0.29, waves: 7, ampY: 0.038, ampR: 0.068, phase: 1.1, thick: 0.034 },
+      { y: 1.45, topR: 0.24, botR: 0.84, h: 0.28, waves: 6, ampY: 0.035, ampR: 0.062, phase: 2.0, thick: 0.032 },
+      { y: 1.82, topR: 0.19, botR: 0.68, h: 0.27, waves: 6, ampY: 0.032, ampR: 0.055, phase: 0.6, thick: 0.030 },
+      { y: 2.18, topR: 0.13, botR: 0.52, h: 0.26, waves: 5, ampY: 0.028, ampR: 0.048, phase: 1.7, thick: 0.028 },
+      { y: 2.52, topR: 0.012, botR: 0.35, h: 0.42, waves: 5, ampY: 0.024, ampR: 0.038, phase: 0.9, thick: 0.026 },
     ];
 
-    const berryGeo = new THREE.SphereGeometry(0.032, 12, 12);
+    const berryGeo = new THREE.SphereGeometry(0.031, 12, 12);
 
     skirts.forEach((s, idx) => {
       const geo = this.createWavyFeltSkirtGeometry(
@@ -522,13 +535,12 @@ export class SnowGlobeScene {
       this.treePivot.add(mesh);
       this.treeHitMeshes.push(mesh);
 
-      // Warm golden berry dots nestled along the wavy felt folds (matching reference!)
       const dotCount = Math.max(5, s.waves + 1);
       for (let i = 0; i < dotCount; i++) {
         const theta = (i / dotCount) * Math.PI * 2 + s.phase * 0.5 + 0.3;
-        const u = 0.62 + (i % 2) * 0.16;
-        const r = THREE.MathUtils.lerp(s.topR, s.botR, u) + 0.03;
-        const y = s.y + s.h * (1 - u) + 0.03;
+        const u = 0.66 + (i % 2) * 0.14;
+        const r = THREE.MathUtils.lerp(s.topR, s.botR, u) + 0.025;
+        const y = s.y + s.h * (1 - u) + 0.024;
         const berryMat = new THREE.MeshStandardMaterial({
           color: 0xf4c85b,
           emissive: 0xe3a83b,
@@ -545,9 +557,9 @@ export class SnowGlobeScene {
       }
     });
 
-    // Matte Golden Star Topper with Cream Inner Star Cut-Out (1:1 reference homage!)
+    // Matte Golden Star Topper with Cream Inner Star Cut-Out
     this.starGroup = new THREE.Group();
-    this.starGroup.position.y = 2.96;
+    this.starGroup.position.y = 3.12;
 
     const pin = new THREE.Mesh(
       new THREE.CylinderGeometry(0.016, 0.016, 0.24, 10),
@@ -768,6 +780,8 @@ export class SnowGlobeScene {
     this.ornamentIds.add(item.id);
     const ornament = new THREE.Group();
     ornament.userData.ornamentIndex = idx;
+    ornament.userData.ornamentId = item.id;
+    ornament.userData.isOwn = Boolean(item.isOwn);
 
     if (item.style === 'polaroid' && item.photoUrl) {
       const w = 0.4;
@@ -883,11 +897,8 @@ export class SnowGlobeScene {
       this.pickableOrnaments.push(photoDisc, body, bezel);
     }
 
-    const px = Math.sin(item.slotAngle) * item.slotRadius;
-    const pz = Math.cos(item.slotAngle) * item.slotRadius;
-    const localY = item.slotY + 0.84;
-    ornament.position.set(px, localY, pz);
-    ornament.lookAt(px * 2.6, localY + 0.08, pz * 2.6);
+    this.placeOrnamentGroup(ornament, item.slotAngle, item.slotY, item.slotRadius);
+    this.ornamentGroupsById.set(item.id, ornament);
 
     if (animatePopIn && !this.reducedMotion) {
       ornament.scale.setScalar(0.01);
@@ -895,6 +906,20 @@ export class SnowGlobeScene {
     }
 
     this.ornamentsGroup.add(ornament);
+  }
+
+  private placeOrnamentGroup(group: THREE.Group, slotAngle: number, slotY: number, slotRadius: number): void {
+    const px = Math.sin(slotAngle) * slotRadius;
+    const pz = Math.cos(slotAngle) * slotRadius;
+    const localY = slotY + 0.84;
+    group.position.set(px, localY, pz);
+    group.lookAt(px * 2.6, localY + 0.08, pz * 2.6);
+  }
+
+  public updateOrnamentSlot(id: string, slotAngle: number, slotY: number, slotRadius: number): void {
+    const grp = this.ornamentGroupsById.get(id);
+    if (!grp) return;
+    this.placeOrnamentGroup(grp, slotAngle, slotY, slotRadius);
   }
 
   private loadCroppedOrnamentTexture(src: string, onLoad: (tex: THREE.CanvasTexture) => void): void {
@@ -1100,8 +1125,8 @@ export class SnowGlobeScene {
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
-    controls.minDistance = 5.0;
-    controls.maxDistance = 11.4;
+    controls.minDistance = 5.2;
+    controls.maxDistance = 12.2;
     controls.minPolarAngle = Math.PI * 0.22;
     controls.maxPolarAngle = Math.PI * 0.62;
     controls.rotateSpeed = 0.72;
@@ -1119,20 +1144,76 @@ export class SnowGlobeScene {
     el.addEventListener('pointerdown', (e) => {
       if (this.pointerDownId !== null && this.pointerDownId !== e.pointerId) {
         this.isMultiTouch = true;
+        this.cancelOrnamentDrag();
         return;
       }
       this.pointerDownId = e.pointerId;
       this.isMultiTouch = false;
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
       this.isResettingCamera = false;
+      this.dragCandidate = null;
+      this.isDraggingOrnament = false;
+      this.dragLatestSlot = null;
+
+      // Check if user pressed down on one of their own ornaments (eligible for free 3D drag)
+      if (this.updateRaycaster(e.clientX, e.clientY)) {
+        const hits = this.raycaster.intersectObjects(this.pickableOrnaments, false);
+        if (hits.length > 0) {
+          let obj: THREE.Object3D | null = hits[0].object;
+          while (obj && !obj.userData.ornamentId) obj = obj.parent;
+          if (obj && obj.userData.isOwn && typeof obj.userData.ornamentId === 'string') {
+            this.dragCandidate = { id: obj.userData.ornamentId, group: obj as THREE.Group };
+          }
+        }
+      }
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (this.pointerDownId === e.pointerId && this.dragCandidate && !this.isMultiTouch) {
+        const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
+        if (!this.isDraggingOrnament && dist >= 6) {
+          this.isDraggingOrnament = true;
+          if (this.controls) this.controls.enabled = false;
+          el.style.cursor = 'grabbing';
+        }
+        if (this.isDraggingOrnament && this.treeDragSurface && this.updateRaycaster(e.clientX, e.clientY)) {
+          const hits = this.raycaster.intersectObject(this.treeDragSurface, false);
+          if (hits.length > 0) {
+            const localPt = this.treePivot.worldToLocal(hits[0].point.clone());
+            const clampedLocalY = THREE.MathUtils.clamp(localPt.y, 0.72, 2.74);
+            const slotAngle = Math.atan2(localPt.x, localPt.z);
+            const t = (clampedLocalY - 0.68) / 2.15;
+            const slotRadius = Math.max(0.42, 1.22 - t * 0.80);
+            const slotY = clampedLocalY - 0.84;
+            this.placeOrnamentGroup(this.dragCandidate.group, slotAngle, slotY, slotRadius);
+            this.dragLatestSlot = { slotAngle, slotY, slotRadius };
+          }
+        }
+        return;
+      }
+
+      if (this.pointerDownId !== null) return;
+      const hitKind = this.classifyHover(e.clientX, e.clientY);
+      el.style.cursor = hitKind !== 'none' ? 'pointer' : 'grab';
     });
 
     el.addEventListener('pointerup', (e) => {
       if (e.pointerId !== this.pointerDownId) return;
       const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
       const wasMulti = this.isMultiTouch;
+      const finishedDrag = this.isDraggingOrnament;
+      const draggedId = this.dragCandidate?.id ?? null;
+      const latestSlot = this.dragLatestSlot;
+
       this.pointerDownId = null;
       this.isMultiTouch = false;
+      this.cancelOrnamentDrag();
+
+      if (finishedDrag && draggedId && latestSlot) {
+        this.triggerTreeWobble(0.08, 0.03);
+        this.opts.onMoveOrnament(draggedId, latestSlot.slotAngle, latestSlot.slotY, latestSlot.slotRadius);
+        return;
+      }
 
       if (!wasMulti && dist < 6) {
         this.handleTapAt(e.clientX, e.clientY);
@@ -1142,13 +1223,15 @@ export class SnowGlobeScene {
     el.addEventListener('pointercancel', () => {
       this.pointerDownId = null;
       this.isMultiTouch = false;
+      this.cancelOrnamentDrag();
     });
+  }
 
-    el.addEventListener('pointermove', (e) => {
-      if (this.pointerDownId !== null) return;
-      const hitKind = this.classifyHover(e.clientX, e.clientY);
-      el.style.cursor = hitKind !== 'none' ? 'pointer' : 'grab';
-    });
+  private cancelOrnamentDrag(): void {
+    this.dragCandidate = null;
+    this.isDraggingOrnament = false;
+    this.dragLatestSlot = null;
+    if (this.controls) this.controls.enabled = true;
   }
 
   private updateRaycaster(clientX: number, clientY: number): boolean {
