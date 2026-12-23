@@ -707,10 +707,10 @@ export class SnowGlobeScene {
       positions[i * 3 + 1] = p.y;
       positions[i * 3 + 2] = p.z;
 
-      // 3 organic depth tiers: fine dust, crisp mid flakes, soft foreground flakes
+      // 3 delicate crystalline depth tiers: fine stardust, crisp mid flakes, subtle foreground flakes
       const tier = Math.random();
-      sizes[i] = tier < 0.58 ? 10 + Math.random() * 8 : tier < 0.88 ? 18 + Math.random() * 10 : 28 + Math.random() * 12;
-      alphas[i] = tier < 0.58 ? 0.55 : tier < 0.88 ? 0.82 : 0.65;
+      sizes[i] = tier < 0.62 ? 4.2 + Math.random() * 3.2 : tier < 0.90 ? 7.8 + Math.random() * 4.2 : 12.5 + Math.random() * 4.5;
+      alphas[i] = tier < 0.62 ? 0.58 : tier < 0.90 ? 0.85 : 0.62;
       baseSpeed[i] = 0.16 + Math.random() * 0.28;
       phases[i] = Math.random() * Math.PI * 2;
       swirlRadius[i] = 0.12 + Math.random() * 0.26;
