@@ -1,5 +1,4 @@
 import bgmJingleBellsUrl from './assets/audio/jingle-bells-choir.mp3';
-import bgmFallbackUrl from './assets/audio/jingle-bells-acoustic.oga';
 import type { OrnamentStyle } from './supabase';
 
 export interface OrnamentDisplayItem {
@@ -39,7 +38,7 @@ export const CARD_CONFIG: CardConfig = {
   defaultOrnaments: [],
   bgm: {
     primarySrc: bgmJingleBellsUrl,
-    fallbackSrc: bgmFallbackUrl,
+    fallbackSrc: '',
     title: "Jingle Bells (Obernkirchen Children's Choir)",
   },
 };
