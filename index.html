@@ -20,88 +20,8 @@
     <span class="sparkle s6"></span>
   </div>
 
-  <!-- Wrapworth-Inspired Opening Envelope Ceremony (Sunlit Blush Desk + Mist Linen Parcel + Baker's Twine) -->
-  <section id="opening-overlay" class="opening-overlay" aria-label="Christmas parcel cover">
-    <div class="sunlight-wash" aria-hidden="true"></div>
-    <button id="btn-cover-lang" class="btn-cover-lang" type="button" aria-label="Switch language">中文</button>
-
-    <div class="wrapworth-stage">
-      <div class="wrapworth-brand">
-        <div class="wrapworth-wordmark"><span class="w-star">✶</span>Holiday Post<span class="w-star">✶</span></div>
-        <div id="txt-envelope-sub" class="wrapworth-sub">DIGITAL HOLIDAY ATELIER</div>
-      </div>
-
-      <div id="parcel-wrap" class="parcel-wrap" role="region" aria-label="Tied Christmas parcel">
-        <!-- Cream note card that slides out when untied -->
-        <div class="parcel-note-slide" aria-hidden="true">
-          <span class="slide-ribbon">⋈</span>
-          <p id="txt-envelope-preview-note">Merry Christmas!</p>
-        </div>
-
-        <!-- Mist-blue linen envelope -->
-        <div id="parcel-envelope" class="parcel-envelope">
-          <svg class="parcel-grain" viewBox="0 0 470 274" preserveAspectRatio="none" aria-hidden="true">
-            <filter id="linenNoise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/></filter>
-            <rect width="100%" height="100%" filter="url(#linenNoise)"/>
-          </svg>
-
-          <!-- Serrated Winter Cabin Stamp -->
-          <div class="parcel-stamp" aria-hidden="true">
-            <div class="stamp-art">
-              <svg viewBox="0 0 52 54" width="100%" height="100%">
-                <circle cx="14" cy="14" r="2.2" fill="#fffcf1"/>
-                <circle cx="38" cy="10" r="1.4" fill="#fffcf1"/>
-                <path d="M8 46 L26 24 L44 46 Z" fill="#d93820"/>
-                <rect x="20" y="34" width="12" height="12" fill="#fffcf1"/>
-                <path d="M24 20 C24 14, 34 15, 32 8" fill="none" stroke="#fffcf1" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </div>
-            <div class="stamp-foot"><span>POST</span><span>26</span></div>
-          </div>
-
-          <!-- Circular Postmark -->
-          <svg class="parcel-postmark" viewBox="0 0 112 52" aria-hidden="true">
-            <circle cx="84" cy="26" r="20" fill="none" stroke="#222d3c" stroke-width="1.2"/>
-            <circle cx="84" cy="26" r="14" fill="none" stroke="#222d3c" stroke-width="0.8"/>
-            <text x="84" y="29" font-family="Courier New, monospace" font-size="6.5" font-weight="700" fill="#222d3c" text-anchor="middle">25 DEC</text>
-            <path d="M2 16 Q16 10 30 16 T58 16 M2 26 Q16 20 30 26 T58 26 M2 36 Q16 30 30 36 T58 36" fill="none" stroke="#222d3c" stroke-width="1.1"/>
-          </svg>
-
-          <!-- Crimson & Cream Twisted Baker's Twine -->
-          <svg id="parcel-twine" class="parcel-twine" viewBox="0 0 470 274" aria-hidden="true">
-            <defs>
-              <pattern id="twineCrimson" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-                <rect width="8" height="8" fill="#fffcf0"/>
-                <rect width="4" height="8" fill="#a82d38"/>
-              </pattern>
-            </defs>
-            <path d="M0 144 Q235 138 470 142" fill="none" stroke="url(#twineCrimson)" stroke-width="4.6"/>
-            <path d="M224 0 Q220 137 228 274" fill="none" stroke="url(#twineCrimson)" stroke-width="4.6"/>
-            <path d="M224 140 C176 112, 150 156, 188 166 C206 170, 218 152, 224 140 Z" fill="none" stroke="url(#twineCrimson)" stroke-width="4.2" stroke-linejoin="round"/>
-            <path d="M224 140 C268 104, 304 142, 266 164 C248 174, 234 156, 224 140 Z" fill="none" stroke="url(#twineCrimson)" stroke-width="4.2" stroke-linejoin="round"/>
-            <path d="M224 140 C206 174, 180 198, 152 214" fill="none" stroke="url(#twineCrimson)" stroke-width="4" stroke-linecap="round"/>
-            <path d="M224 140 C246 174, 272 198, 294 220" fill="none" stroke="url(#twineCrimson)" stroke-width="4" stroke-linecap="round"/>
-            <circle cx="224" cy="140" r="6" fill="url(#twineCrimson)"/>
-          </svg>
-
-          <div id="txt-envelope-foryou" class="parcel-inscription">For you</div>
-        </div>
-      </div>
-
-      <div class="wrapworth-cta-group">
-        <button id="btn-open-card" class="btn-wrapworth-primary" type="button">
-          Pull to untie · Open your Christmas
-        </button>
-        <p id="txt-envelope-hint" class="wrapworth-hint">Acoustic Jingle Bells &amp; handcrafted 3D snow globe</p>
-        <button id="btn-skip-opening" class="btn-wrapworth-skip" type="button" hidden>
-          Skip
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main Interactive Stage (Cranberry-Burgundy Velvet Canvas) -->
-  <div id="main-stage" class="main-stage" aria-hidden="true">
+  <!-- Main Interactive Stage (Instant Entry · Zero Opening Delay) -->
+  <div id="main-stage" class="main-stage is-visible" aria-hidden="false">
     <header class="floating-header">
       <div class="brand-mark">
         <span class="brand-star" aria-hidden="true">✦</span>
@@ -113,7 +33,6 @@
           <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">+ Hang a Picture</button>
         </div>
         <div class="top-actions-meta">
-          <button id="btn-replay" class="btn-ghost-gold" type="button">Replay</button>
           <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false">
             <span class="music-dot" aria-hidden="true"></span>
             <span id="music-label">Music Off</span>

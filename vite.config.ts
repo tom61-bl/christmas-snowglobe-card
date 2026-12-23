@@ -1,14 +1,16 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
+const isSingleFile = process.env.SINGLE_FILE === '1';
+
 export default defineConfig({
   base: './',
   assetsInclude: ['**/*.oga'],
-  plugins: [viteSingleFile()],
+  plugins: isSingleFile ? [viteSingleFile()] : [],
   build: {
     target: 'es2022',
-    assetsInlineLimit: 100_000_000,
-    cssCodeSplit: false,
+    assetsInlineLimit: isSingleFile ? 100_000_000 : 4096,
+    cssCodeSplit: !isSingleFile,
     outDir: 'dist',
     emptyOutDir: true,
   },

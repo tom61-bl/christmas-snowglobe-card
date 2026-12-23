@@ -337,13 +337,12 @@ export class SnowGlobeScene {
    * and organic dark-green pine needle hatch marks (matching the reference illustration).
    */
   private createHandPaintedFeltTexture(baseHex: string, darkHex: string): THREE.CanvasTexture {
-    const size = 1024;
+    const size = 512;
     const c = document.createElement('canvas');
     c.width = size;
     c.height = size;
     const ctx = c.getContext('2d')!;
 
-    // Subtle vertical shading (darker under overhanging tier, slightly warmer toward hem)
     const grad = ctx.createLinearGradient(0, 0, 0, size);
     grad.addColorStop(0, darkHex);
     grad.addColorStop(0.28, baseHex);
@@ -352,23 +351,21 @@ export class SnowGlobeScene {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
 
-    // Fine wool / felt fiber speckles
-    for (let i = 0; i < 14000; i++) {
+    for (let i = 0; i < 3200; i++) {
       const x = Math.random() * size;
       const y = Math.random() * size;
-      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 248, 224, 0.045)' : 'rgba(14, 34, 20, 0.065)';
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255, 248, 224, 0.048)' : 'rgba(14, 34, 20, 0.068)';
       ctx.fillRect(x, y, 2, 2);
     }
 
-    // Hand-drawn dark pine needle hatch marks (signature craft texture from reference image)
     ctx.strokeStyle = 'rgba(18, 42, 24, 0.42)';
     ctx.lineCap = 'round';
-    for (let i = 0; i < 520; i++) {
+    for (let i = 0; i < 280; i++) {
       const x = Math.random() * size;
-      const y = 90 + Math.random() * (size - 120);
-      const len = 12 + Math.random() * 18;
-      const lean = (Math.random() - 0.5) * 8;
-      ctx.lineWidth = 1.4 + Math.random() * 1.4;
+      const y = 45 + Math.random() * (size - 60);
+      const len = 7 + Math.random() * 10;
+      const lean = (Math.random() - 0.5) * 5;
+      ctx.lineWidth = 1.1 + Math.random() * 1.0;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(x + lean * 0.5, y + len * 0.5, x + lean, y + len);

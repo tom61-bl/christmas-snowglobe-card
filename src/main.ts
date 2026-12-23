@@ -31,18 +31,10 @@ function recordToDisplayItem(rec: OrnamentRecord, isOwn: boolean): OrnamentDispl
 }
 
 function bootstrap(): void {
-  const openingOverlay = document.getElementById('opening-overlay')!;
-  const parcelWrap = document.getElementById('parcel-wrap')!;
-  const btnOpenCard = document.getElementById('btn-open-card') as HTMLButtonElement;
-  const btnSkipOpening = document.getElementById('btn-skip-opening') as HTMLButtonElement;
-  const btnCoverLang = document.getElementById('btn-cover-lang') as HTMLButtonElement;
-
-  const mainStage = document.getElementById('main-stage')!;
   const btnHangWish = document.getElementById('btn-hang-wish') as HTMLButtonElement;
   const btnHangPicture = document.getElementById('btn-hang-picture') as HTMLButtonElement;
   const btnLetterWish = document.getElementById('btn-letter-wish') as HTMLButtonElement;
   const btnLetterPicture = document.getElementById('btn-letter-picture') as HTMLButtonElement;
-  const btnReplay = document.getElementById('btn-replay') as HTMLButtonElement;
   const btnMusic = document.getElementById('btn-music') as HTMLButtonElement;
   const btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
   const musicLabel = document.getElementById('music-label')!;
@@ -140,18 +132,9 @@ function bootstrap(): void {
       el.textContent = CARD_CONFIG.year;
     });
 
-    setText('txt-envelope-sub', t.envelopeSub);
-    setText('txt-envelope-foryou', t.envelopeForYou);
-    setText('txt-envelope-preview-note', t.envelopePreviewNote);
-    btnOpenCard.textContent = t.envelopeButton;
-    setText('txt-envelope-hint', t.envelopeHint);
-    btnSkipOpening.textContent = t.envelopeSkip;
-    btnCoverLang.textContent = t.langToggle;
-
     setText('txt-brand-title', t.brandTitle);
     btnHangWish.textContent = t.hangWish;
     btnHangPicture.textContent = t.hangPicture;
-    btnReplay.textContent = t.replay;
     btnLang.textContent = t.langToggle;
     musicLabel.textContent = isAudioPlaying ? t.musicOn : t.musicOff;
 
@@ -188,7 +171,6 @@ function bootstrap(): void {
   });
 
   btnLang.addEventListener('click', () => i18n.toggle());
-  btnCoverLang.addEventListener('click', () => i18n.toggle());
 
   audio.subscribe(({ playing, error }) => {
     isAudioPlaying = playing;
@@ -321,61 +303,6 @@ function bootstrap(): void {
     snowGlobe.setPedestalText(label);
     showToast(i18n.t.toastBaseUpdated(label), 2800);
   });
-
-  // Wrapworth-Style Untie & Reveal Ceremony
-  let openingTimer = 0;
-  let isOpening = false;
-  let hasStartedMusicOnce = false;
-
-  const enterMainStage = () => {
-    window.clearTimeout(openingTimer);
-    isOpening = false;
-    btnSkipOpening.hidden = true;
-    openingOverlay.classList.add('is-dismissed');
-    openingOverlay.setAttribute('aria-hidden', 'true');
-    mainStage.classList.add('is-visible');
-    mainStage.setAttribute('aria-hidden', 'false');
-    snowGlobe.triggerSnowBurst(0.7);
-  };
-
-  const startOpeningSequence = () => {
-    if (isOpening) return;
-    isOpening = true;
-
-    if (!hasStartedMusicOnce) {
-      hasStartedMusicOnce = true;
-      void audio.startFromUserGesture();
-    }
-
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      enterMainStage();
-      return;
-    }
-
-    btnSkipOpening.hidden = false;
-    parcelWrap.classList.add('is-untying');
-    openingTimer = window.setTimeout(() => enterMainStage(), 1650);
-  };
-
-  const replayOpening = () => {
-    photoModal.close();
-    composer.close();
-    window.clearTimeout(openingTimer);
-    isOpening = false;
-    parcelWrap.classList.remove('is-untying');
-    btnSkipOpening.hidden = true;
-    openingOverlay.classList.remove('is-dismissed');
-    openingOverlay.setAttribute('aria-hidden', 'false');
-    mainStage.classList.remove('is-visible');
-    mainStage.setAttribute('aria-hidden', 'true');
-    snowGlobe.resetFrontView();
-    btnOpenCard.focus();
-  };
-
-  btnOpenCard.addEventListener('click', startOpeningSequence);
-  btnSkipOpening.addEventListener('click', enterMainStage);
-  btnReplay.addEventListener('click', replayOpening);
 }
 
 bootstrap();
