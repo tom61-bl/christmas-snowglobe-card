@@ -2,6 +2,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 export type OrnamentStyle = 'medallion' | 'polaroid' | 'note';
 
+export interface TreeMeta {
+  slug: string;
+  recipient: string;
+  greeting: string;
+  pedestal_text: string;
+  created_at?: string;
+}
+
 export interface OrnamentRecord {
   id: string;
   tree_slug: string;
@@ -16,6 +24,7 @@ export interface OrnamentRecord {
 }
 
 export interface NewOrnamentInput {
+  tree_slug: string;
   author: string;
   message: string;
   style: OrnamentStyle;
@@ -27,7 +36,6 @@ export interface NewOrnamentInput {
 
 const SUPABASE_URL = 'https://vflaejtsvufzophxphuq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_kV7l5u1G38gU3VAhzlTRDA_GJ8VtBze';
-const TREE_SLUG = 'christmas-2026';
 
 let client: SupabaseClient | null = null;
 
@@ -41,16 +49,70 @@ function getClient(): SupabaseClient | null {
   return client;
 }
 
-export async function fetchSharedOrnaments(): Promise<OrnamentRecord[]> {
+export function getActiveTreeSlug(): string {
+  const raw = new URLSearchParams(window.location.search).get('tree')?.trim() || '';
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  return cleaned || 'christmas-2026';
+}
+
+export async function fetchTreeMeta(slug: string): Promise<TreeMeta | null> {
+  const sb = getClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.from('trees').select('*').eq('slug', slug).maybeSingle();
+    if (error || !data) return null;
+    return data as TreeMeta;
+  } catch {
+    return null;
+  }
+}
+
+export async function createNewTree(input: {
+  recipient: string;
+  greeting: string;
+  pedestal_text: string;
+}): Promise<TreeMeta> {
+  const slug = `tree-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  const record: TreeMeta = {
+    slug,
+    recipient: input.recipient.trim() || '[Recipient Name]',
+    greeting: input.greeting.trim() || 'Merry Christmas',
+    pedestal_text: input.pedestal_text.trim() || '2026',
+  };
+  const sb = getClient();
+  if (sb) {
+    try {
+      const { data, error } = await sb.from('trees').insert(record).select('*').single();
+      if (!error && data) return data as TreeMeta;
+    } catch {
+      // fall back to local record
+    }
+  }
+  return record;
+}
+
+export async function updateTreePedestal(slug: string, pedestal_text: string): Promise<void> {
+  const sb = getClient();
+  if (!sb) return;
+  try {
+    await sb
+      .from('trees')
+      .upsert({ slug, pedestal_text }, { onConflict: 'slug' });
+  } catch {
+    // ignore offline errors
+  }
+}
+
+export async function fetchSharedOrnaments(treeSlug: string): Promise<OrnamentRecord[]> {
   const sb = getClient();
   if (!sb) return [];
   try {
     const { data, error } = await sb
       .from('ornaments')
       .select('*')
-      .eq('tree_slug', TREE_SLUG)
+      .eq('tree_slug', treeSlug)
       .order('created_at', { ascending: true })
-      .limit(36);
+      .limit(40);
     if (error || !data) return [];
     return data as OrnamentRecord[];
   } catch {
@@ -66,7 +128,7 @@ export async function createSharedOrnament(input: NewOrnamentInput): Promise<Orn
     try {
       if (input.photoBlob) {
         const ext = input.photoBlob.type === 'image/webp' ? 'webp' : 'jpg';
-        const fileName = `${TREE_SLUG}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const fileName = `${input.tree_slug}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
         const { error: uploadErr } = await sb.storage
           .from('photos')
           .upload(fileName, input.photoBlob, {
@@ -81,7 +143,7 @@ export async function createSharedOrnament(input: NewOrnamentInput): Promise<Orn
       const { data, error } = await sb
         .from('ornaments')
         .insert({
-          tree_slug: TREE_SLUG,
+          tree_slug: input.tree_slug,
           author: input.author,
           message: input.message,
           style: input.style,
@@ -96,17 +158,16 @@ export async function createSharedOrnament(input: NewOrnamentInput): Promise<Orn
       if (error) throw error;
       return data as OrnamentRecord;
     } catch {
-      // Graceful offline/local fallback so the user can always hang their ornament locally
+      // Offline/local fallback
     }
   }
 
-  // Offline / local fallback
   if (input.photoBlob) {
     photoUrl = await blobToDataUrl(input.photoBlob);
   }
   return {
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    tree_slug: TREE_SLUG,
+    tree_slug: input.tree_slug,
     author: input.author,
     message: input.message,
     style: input.style,
@@ -136,41 +197,38 @@ export async function updateOrnamentPosition(
   }
 }
 
-export function subscribeToOrnaments(
-  onInsert: (record: OrnamentRecord) => void,
-  onUpdate?: (record: OrnamentRecord) => void,
+export function subscribeToTreeRoom(
+  treeSlug: string,
+  handlers: {
+    onOrnamentInsert: (record: OrnamentRecord) => void;
+    onOrnamentUpdate: (record: OrnamentRecord) => void;
+    onTreeUpdate: (meta: TreeMeta) => void;
+  },
 ): () => void {
   const sb = getClient();
   if (!sb) return () => {};
 
   const channel = sb
-    .channel(`ornaments:${TREE_SLUG}`)
+    .channel(`room:${treeSlug}`)
     .on(
       'postgres_changes',
-      {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'ornaments',
-        filter: `tree_slug=eq.${TREE_SLUG}`,
-      },
+      { event: 'INSERT', schema: 'public', table: 'ornaments', filter: `tree_slug=eq.${treeSlug}` },
       (payload) => {
-        if (payload.new) {
-          onInsert(payload.new as OrnamentRecord);
-        }
+        if (payload.new) handlers.onOrnamentInsert(payload.new as OrnamentRecord);
       },
     )
     .on(
       'postgres_changes',
-      {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'ornaments',
-        filter: `tree_slug=eq.${TREE_SLUG}`,
-      },
+      { event: 'UPDATE', schema: 'public', table: 'ornaments', filter: `tree_slug=eq.${treeSlug}` },
       (payload) => {
-        if (payload.new && onUpdate) {
-          onUpdate(payload.new as OrnamentRecord);
-        }
+        if (payload.new) handlers.onOrnamentUpdate(payload.new as OrnamentRecord);
+      },
+    )
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'trees', filter: `slug=eq.${treeSlug}` },
+      (payload) => {
+        if (payload.new) handlers.onTreeUpdate(payload.new as TreeMeta);
       },
     )
     .subscribe();
@@ -199,7 +257,7 @@ export function markOrnamentOwned(id: string): void {
   try {
     window.localStorage.setItem(OWNED_STORAGE_KEY, JSON.stringify([...set]));
   } catch {
-    // ignore private mode errors
+    // ignore
   }
 }
 
@@ -212,10 +270,6 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/**
- * Compresses any uploaded photo client-side to a crisp <= 720px WebP (or JPEG fallback)
- * while preserving full natural aspect ratio for uncropped modal display.
- */
 export async function compressPhotoFile(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const maxDim = 760;

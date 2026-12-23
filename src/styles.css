@@ -46,6 +46,13 @@ body {
 
 body.modal-open { overflow: hidden; }
 
+body.is-candlelight {
+  background:
+    radial-gradient(circle at 30% 34%, rgba(255, 206, 118, 0.14), transparent 44%),
+    radial-gradient(circle at 75% 75%, rgba(84, 16, 36, 0.3), transparent 54%),
+    linear-gradient(155deg, #27050f 0%, #170309 55%, #0c0205 100%);
+}
+
 .film-grain {
   position: fixed;
   inset: 0;
@@ -622,6 +629,138 @@ textarea:focus-visible {
   text-transform: uppercase;
   padding: 4px 8px;
   border: 1px solid rgba(119, 110, 105, 0.32);
+  background: transparent;
+  color: var(--wrap-ink-soft);
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.letter-postmark:hover {
+  border-color: var(--wrap-burgundy);
+  color: var(--wrap-burgundy);
+}
+
+.letter-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Vermilion Chinese Seal Stamp (岁安) */
+.vermilion-seal {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid #b8242e;
+  border-radius: 2px;
+  color: #b8242e;
+  font-family: 'Noto Serif SC', 'Songti SC', serif;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  transform: rotate(-4deg);
+}
+
+/* Floating Frosted-Glass Live 3D Pedestal Engraving Bar */
+.engrave-bar {
+  width: 100%;
+  max-width: 440px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(250, 236, 196, 0.42);
+  background: rgba(54, 7, 21, 0.78);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38);
+  display: grid;
+  gap: 8px;
+}
+
+.engrave-bar[hidden] { display: none; }
+
+.engrave-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.engrave-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold-bright);
+}
+
+.engrave-close {
+  background: none;
+  border: 0;
+  color: var(--gold-bright);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.engrave-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.engrave-input-row input {
+  flex: 1;
+  min-width: 0;
+  background: rgba(255, 252, 241, 0.1);
+  border: 1px solid var(--gold-line);
+  border-radius: 2px;
+  padding: 7px 10px;
+  color: var(--wrap-paper);
+  font: 400 13.5px/1.2 var(--sans);
+}
+
+.engrave-suffix {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--gold-bright);
+  padding: 0 2px;
+}
+
+.btn-engrave-save {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 2px;
+  border: 0;
+  background: var(--gold-bright);
+  color: var(--wrap-burgundy);
+  font: 600 12px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.engrave-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.engrave-chip {
+  padding: 4px 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(250, 236, 196, 0.28);
+  background: rgba(255, 252, 241, 0.08);
+  color: var(--gold-bright);
+  font: 400 11px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.engrave-chip:hover { background: rgba(250, 236, 196, 0.2); }
+
+.engrave-hint {
+  margin: 0;
+  font-size: 11px;
+  color: rgba(250, 236, 196, 0.72);
 }
 
 .letter-count {
@@ -1034,8 +1173,8 @@ textarea:focus-visible {
 
   .top-actions-meta {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .btn-cta-accent,

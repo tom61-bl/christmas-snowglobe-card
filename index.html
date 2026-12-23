@@ -33,6 +33,8 @@
           <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">+ Hang a Picture</button>
         </div>
         <div class="top-actions-meta">
+          <button id="btn-share-tree" class="btn-ghost-gold" type="button">Share Tree</button>
+          <button id="btn-new-tree" class="btn-ghost-gold" type="button">My Own Tree</button>
           <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false">
             <span class="music-dot" aria-hidden="true"></span>
             <span id="music-label">Music Off</span>
@@ -61,12 +63,32 @@
           </div>
         </div>
 
+        <!-- Floating Frosted-Glass Live 3D Pedestal Engraving Bar (appears on pedestal tap) -->
+        <div id="engrave-bar" class="engrave-bar" hidden>
+          <div class="engrave-bar-head">
+            <span id="txt-engrave-title" class="engrave-title">Engrave Gold Pedestal</span>
+            <button id="btn-engrave-close" class="engrave-close" type="button" aria-label="Close engraving bar">×</button>
+          </div>
+          <div class="engrave-input-row">
+            <input id="input-engrave-prefix" type="text" maxlength="14" placeholder="Prefix before 2026 (e.g. ALEX)" />
+            <span class="engrave-suffix">2026</span>
+            <button id="btn-engrave-save" class="btn-engrave-save" type="button">Save to Tree</button>
+          </div>
+          <div class="engrave-chips">
+            <button type="button" class="engrave-chip" data-engrave-preset="岁安 · ">岁安 ·</button>
+            <button type="button" class="engrave-chip" data-engrave-preset="平安 · ">平安 ·</button>
+            <button type="button" class="engrave-chip" data-engrave-preset="MERRY ">MERRY</button>
+            <button type="button" class="engrave-chip" data-engrave-preset="">2026</button>
+          </div>
+          <p id="txt-engrave-hint" class="engrave-hint">Live 3D preview · Tap pedestal anytime to edit</p>
+        </div>
+
         <div class="globe-controls" role="toolbar" aria-label="Snow globe controls">
           <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">Auto Orbit</button>
           <button id="btn-front-view" class="btn-control" type="button">Front View</button>
           <button id="btn-let-it-snow" class="btn-control" type="button">Let It Snow</button>
           <button id="btn-glass-dome" class="btn-control is-active" type="button" aria-pressed="true">Glass Dome</button>
-          <button id="btn-engrave-base" class="btn-control" type="button">Base Label</button>
+          <button id="btn-candlelight" class="btn-control" type="button" aria-pressed="false">Candlelight</button>
         </div>
         <p id="txt-globe-hint" class="globe-hint">Drag to rotate 360° · Tap the tree to shake · Tap the star to sparkle · Tap any ornament</p>
       </section>
@@ -76,8 +98,13 @@
         <article class="letter-card">
           <div class="letter-inner-border">
             <div class="letter-header">
-              <span class="letter-postmark">DEC 25 · <span data-bind="year">2026</span></span>
-              <span id="ornament-count-badge" class="letter-count">4 Ornaments</span>
+              <button id="btn-postmark-engrave" class="letter-postmark" type="button" title="Click to engrave gold pedestal">
+                DEC 25 · <span id="txt-letter-pedestal">2026</span>
+              </button>
+              <div class="letter-header-right">
+                <span id="ornament-count-badge" class="letter-count">0 Ornaments</span>
+                <span id="txt-vermilion-seal" class="vermilion-seal" aria-hidden="true">岁安</span>
+              </div>
             </div>
 
             <p id="txt-salutation" class="letter-salutation">To [Recipient Name],</p>
@@ -188,6 +215,40 @@
 
           <button id="btn-submit-wish" class="btn-wrapworth-primary composer-submit" type="submit">
             Hang Wish on Tree
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Your Own Christmas Tree Modal -->
+  <div id="new-tree-modal" class="composer-modal" role="dialog" aria-modal="true" aria-labelledby="new-tree-title" hidden>
+    <div id="new-tree-backdrop" class="modal-backdrop"></div>
+    <div class="composer-sheet">
+      <div class="composer-inner">
+        <div class="composer-head">
+          <div>
+            <p id="new-tree-kicker" class="composer-kicker">CREATE YOUR OWN · 2026</p>
+            <h2 id="new-tree-title" class="composer-title">Plant your own <em>Christmas tree.</em></h2>
+          </div>
+          <button id="btn-new-tree-close" class="composer-close" type="button" aria-label="Close">×</button>
+        </div>
+
+        <form id="new-tree-form" class="composer-form" novalidate>
+          <div class="field">
+            <label id="lbl-new-tree-recipient" for="input-new-recipient">Tree Title / Recipient</label>
+            <input id="input-new-recipient" type="text" maxlength="32" placeholder="e.g. Alex &amp; Friends" required />
+          </div>
+          <div class="field">
+            <label id="lbl-new-tree-pedestal" for="input-new-pedestal">Gold Pedestal Prefix (before 2026)</label>
+            <input id="input-new-pedestal" type="text" maxlength="14" placeholder="e.g. ALEX " />
+          </div>
+          <div class="field">
+            <label id="lbl-new-tree-greeting" for="input-new-greeting">Opening Greeting</label>
+            <textarea id="input-new-greeting" rows="2" maxlength="160">Merry Christmas</textarea>
+          </div>
+          <button id="btn-submit-new-tree" class="btn-wrapworth-primary composer-submit" type="submit">
+            Create &amp; Copy Share Link
           </button>
         </form>
       </div>

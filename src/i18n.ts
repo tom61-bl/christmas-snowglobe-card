@@ -3,15 +3,10 @@ export type Lang = 'en' | 'zh';
 export interface Translations {
   pageTitle: string;
   brandTitle: string;
-  envelopeSub: string;
-  envelopeForYou: string;
-  envelopeButton: string;
-  envelopeHint: string;
-  envelopeSkip: string;
-  envelopePreviewNote: string;
   hangWish: string;
   hangPicture: string;
-  replay: string;
+  shareTree: string;
+  myOwnTree: string;
   musicOn: string;
   musicOff: string;
   langToggle: string;
@@ -22,27 +17,35 @@ export interface Translations {
   frontView: string;
   letItSnow: string;
   glassDome: string;
-  engraveBase: string;
-  engravePrompt: string;
-  toastBaseUpdated: (text: string) => string;
+  candlelight: string;
   globeHint: string;
   salutationPrefix: string;
   recipientPlaceholder: string;
   merryChristmas: string;
   greetingBody: string;
+  sealText: string;
   onThisTree: string;
   emptyTreeHint: string;
   ornamentCount: (n: number) => string;
   addWishInline: string;
   addPictureInline: string;
+  engraveTitle: string;
+  engravePlaceholder: string;
+  engraveSave: string;
+  engraveHint: string;
   toastTreeShake: string;
   toastStarSparkle: string;
+  toastStarWish: string;
   toastGlobeShake: string;
+  toastSnowmanFound: string;
   toastHungSuccess: string;
   toastMovedSuccess: string;
+  toastBaseUpdated: (text: string) => string;
+  toastLinkCopied: string;
   toastFriendHung: (author: string) => string;
   toastAudioBlocked: string;
   toastAudioError: string;
+  giftFortunes: string[];
   modalHolidayWish: string;
   modalFrom: (author: string) => string;
   modalLoadError: (caption: string) => string;
@@ -60,9 +63,7 @@ export interface Translations {
   fieldStyle: string;
   stylePolaroid: string;
   styleMedallion: string;
-  styleNote: string;
   fieldPhoto: string;
-  fieldOptional: string;
   uploadPrompt: string;
   removePhoto: string;
   submitWish: string;
@@ -72,20 +73,26 @@ export interface Translations {
   errNeedMessage: string;
   errNeedPhoto: string;
   errSubmitFail: string;
+  newTreeKicker: string;
+  newTreeTitle: string;
+  newTreeTitleEm: string;
+  newTreeRecipient: string;
+  newTreeRecipientPlaceholder: string;
+  newTreePedestal: string;
+  newTreePedestalPlaceholder: string;
+  newTreeGreeting: string;
+  newTreeSubmit: string;
+  newTreeCreating: string;
+  toastNewTreeCreated: string;
 }
 
 const EN: Translations = {
   pageTitle: 'Merry Christmas 2026 · Handcrafted Snow Globe Keepsake',
   brandTitle: 'WINTER KEEPSAKE · 2026',
-  envelopeSub: 'DIGITAL HOLIDAY ATELIER',
-  envelopeForYou: 'For you',
-  envelopeButton: 'Pull to untie · Open your Christmas',
-  envelopeHint: 'Acoustic Jingle Bells & handcrafted 3D snow globe',
-  envelopeSkip: 'Skip',
-  envelopePreviewNote: 'Merry Christmas!',
   hangWish: '+ Hang a Wish',
   hangPicture: '+ Hang a Picture',
-  replay: 'Replay',
+  shareTree: 'Share Tree',
+  myOwnTree: 'My Own Tree',
   musicOn: 'Music On',
   musicOff: 'Music Off',
   langToggle: '中文',
@@ -96,31 +103,45 @@ const EN: Translations = {
   frontView: 'Front View',
   letItSnow: 'Let It Snow',
   glassDome: 'Glass Dome',
-  engraveBase: 'Base Label',
-  engravePrompt: 'Enter prefix before 2026 (e.g. ALEX → ALEX2026):',
-  toastBaseUpdated: (text) => `Pedestal engraved: ${text}`,
-  globeHint: 'Drag globe to rotate · Drag your own wish/photo to move · Tap tree to shake · Tap star to sparkle',
+  candlelight: 'Candlelight',
+  globeHint: 'Tap gold pedestal to engrave · Drag your ornaments · Tap gifts, tree, hidden snowman & long-press star',
   salutationPrefix: 'To ',
   recipientPlaceholder: '[Recipient Name]',
   merryChristmas: 'Merry Christmas!',
   greetingBody: 'Merry Christmas',
+  sealText: '岁安',
   onThisTree: 'On This Tree',
-  emptyTreeHint: 'No ornaments yet — hang the first wish or photo on the tree!',
+  emptyTreeHint: 'No ornaments yet — hang the first wish or photo on this tree!',
   ornamentCount: (n) => `${n} Ornaments`,
   addWishInline: '+ Wish',
   addPictureInline: '+ Picture',
+  engraveTitle: 'Engrave Gold Pedestal',
+  engravePlaceholder: 'Prefix before 2026 (e.g. ALEX)',
+  engraveSave: 'Save to Tree',
+  engraveHint: 'Live 3D preview · Tap pedestal anytime to edit',
   toastTreeShake: 'A gentle snow flurry shakes loose from the felt boughs.',
   toastStarSparkle: 'Golden starlight ripples across the Christmas tree.',
-  toastGlobeShake: 'Snow globe swirled!',
-  toastHungSuccess: 'Hung on the tree! Press & drag it anytime to move it.',
-  toastMovedSuccess: 'Position saved on the tree!',
+  toastStarWish: '✦ A shooting star crossed the winter sky — make a wish for 2026!',
+  toastGlobeShake: 'Snow globe swirled into a winter flurry!',
+  toastSnowmanFound: '⛄ You found the hidden felt snowman behind the trunk!',
+  toastHungSuccess: 'Hung on the tree! Press & drag it anytime to reposition.',
+  toastMovedSuccess: 'New position synced to the shared tree!',
+  toastBaseUpdated: (text) => `Pedestal engraved: ✦ ${text} ✦`,
+  toastLinkCopied: 'Shared tree link copied! Friends can decorate this same tree live.',
   toastFriendHung: (author) => `${author} just hung a new keepsake on the tree!`,
-  toastAudioBlocked: 'Playback was paused by the browser. Tap "Music Off" to play Jingle Bells.',
+  toastAudioBlocked: 'Playback paused by browser. Tap "Music Off" to play Jingle Bells.',
   toastAudioError: 'Music could not be loaded. Tap "Music Off" to retry.',
+  giftFortunes: [
+    '🎁 Gift Fortune: May 2026 bring gentle mornings and unexpected joy.',
+    '🎁 Gift Fortune: Peace like a crimson apple, sweetness like a winter persimmon.',
+    '🎁 Gift Fortune: Tonight calls for warm cocoa and someone you love.',
+    '🎁 Gift Fortune: Everything you hoped for is quietly on its way.',
+    '🎁 Gift Fortune: Wishing you bright lantern light through every winter night.',
+  ],
   modalHolidayWish: 'HOLIDAY WISH',
   modalFrom: (author) => `From ${author}`,
   modalLoadError: (caption) => `${caption} — Unable to load photo`,
-  composerWishKicker: 'HANDWRITTEN PAPER SCROLL · 2026',
+  composerWishKicker: 'HANDWRITTEN BLESSING SCROLL · 2026',
   composerWishTitle: 'Hang a holiday ',
   composerWishTitleEm: 'wish.',
   composerPicKicker: 'POLAROID OR MEDALLION · 2026',
@@ -134,9 +155,7 @@ const EN: Translations = {
   fieldStyle: 'Frame Style',
   stylePolaroid: 'Polaroid Frame',
   styleMedallion: 'Gold Medallion',
-  styleNote: 'Paper Scroll',
   fieldPhoto: 'Photo or Group Selfie',
-  fieldOptional: 'Optional',
   uploadPrompt: 'Choose a photo or group selfie (auto-compressed)',
   removePhoto: 'Remove photo',
   submitWish: 'Hang Wish on Tree',
@@ -146,20 +165,26 @@ const EN: Translations = {
   errNeedMessage: 'Please write a short holiday message.',
   errNeedPhoto: 'Please choose a photo to hang on the tree.',
   errSubmitFail: 'Could not hang your keepsake right now. Please try again.',
+  newTreeKicker: 'CREATE YOUR OWN · 2026',
+  newTreeTitle: 'Plant your own ',
+  newTreeTitleEm: 'Christmas tree.',
+  newTreeRecipient: 'Tree Title / Recipient',
+  newTreeRecipientPlaceholder: 'e.g. Alex & Friends',
+  newTreePedestal: 'Gold Pedestal Prefix (before 2026)',
+  newTreePedestalPlaceholder: 'e.g. ALEX ',
+  newTreeGreeting: 'Opening Greeting',
+  newTreeSubmit: 'Create & Copy Share Link',
+  newTreeCreating: 'Planting your tree…',
+  toastNewTreeCreated: 'Your own tree is ready & link copied! Share it with friends.',
 };
 
 const ZH: Translations = {
   pageTitle: '2026 圣诞快乐 · 手作毛毡圣诞树水晶球',
   brandTitle: '冬日手作馆 · 2026',
-  envelopeSub: '数字圣诞来信',
-  envelopeForYou: '致特别的你',
-  envelopeButton: '拉开红白麻绳 · 开启圣诞惊喜',
-  envelopeHint: '附原声版《Jingle Bells》与 360° 手作圣诞树水晶球',
-  envelopeSkip: '跳过开场',
-  envelopePreviewNote: '圣诞快乐！',
   hangWish: '挂祝福',
   hangPicture: '挂照片',
-  replay: '重播',
+  shareTree: '分享此树',
+  myOwnTree: '建我的树',
   musicOn: '音乐 On',
   musicOff: '音乐 Off',
   langToggle: 'EN',
@@ -170,31 +195,45 @@ const ZH: Translations = {
   frontView: '正面回正',
   letItSnow: '飘落雪花',
   glassDome: '玻璃球罩',
-  engraveBase: '底座刻字',
-  engravePrompt: '输入 2026 前的前缀文字（例如输入 XXX 将刻为 XXX2026）：',
-  toastBaseUpdated: (text) => `底座已刻字：${text}`,
-  globeHint: '拖动旋转 360° · 按住拖动自己挂的信/照片可自由移动 · 点树摇晃掉雪 · 点星流光',
+  candlelight: '烛光夜',
+  globeHint: '轻点金色底座直接刻字 · 拖动自己的挂件自由摆位 · 点礼盒拆签 · 背面藏小雪人 · 长按树顶星许愿',
   salutationPrefix: '致 ',
   recipientPlaceholder: '亲爱的朋友',
   merryChristmas: '圣诞快乐！',
-  greetingBody: 'Merry Christmas · 愿你的冬日充满细碎的温暖与惊喜。',
+  greetingBody: 'Merry Christmas · 愿你平安喜乐，事事如意。',
+  sealText: '岁安',
   onThisTree: '树上的心意',
   emptyTreeHint: '树上还没有挂件，快来挂上第一句祝福或照片吧！',
   ornamentCount: (n) => `共 ${n} 件挂件`,
   addWishInline: '挂祝福',
   addPictureInline: '挂照片',
+  engraveTitle: '金色底座实时微刻',
+  engravePlaceholder: '输入 2026 前的前缀（如 岁安 / TOM）',
+  engraveSave: '同步刻字',
+  engraveHint: '边输入边在 3D 底座实时浮现 · 点击底座随时修改',
   toastTreeShake: '毛毡树枝轻轻晃动，抖落了一阵细雪。',
-  toastStarSparkle: '金色星光顺着圣诞树缓缓流淌。',
+  toastStarSparkle: '金色星光顺着圣诞树与小宫灯缓缓流淌。',
+  toastStarWish: '✦ 流星划过冬夜——闭上眼睛，为 2026 许个愿吧！',
   toastGlobeShake: '水晶球摇起了一阵漫天飞雪！',
+  toastSnowmanFound: '⛄ 你发现了藏在树干背面的毛毡小雪人！',
   toastHungSuccess: '已挂上圣诞树！按住拖动它即可自由调整位置。',
-  toastMovedSuccess: '新位置已保存！',
+  toastMovedSuccess: '新位置已同步到共享圣诞树！',
+  toastBaseUpdated: (text) => `底座已刻字：✦ ${text} ✦`,
+  toastLinkCopied: '共享圣诞树链接已复制！朋友打开即可一起实时装扮这棵树。',
   toastFriendHung: (author) => `${author} 刚刚往圣诞树上挂了新心意！`,
-  toastAudioBlocked: '浏览器拦截了自动播放，请点击「音乐已关」开启 Jingle Bells。',
+  toastAudioBlocked: '浏览器拦截了自动播放，请点击「音乐 Off」开启 Jingle Bells。',
   toastAudioError: '音乐加载失败，请点击音乐按钮重试。',
-  modalHolidayWish: '圣诞祝福签',
+  giftFortunes: [
+    '🎁 盲盒签语：愿 2026 岁岁常欢愉，万事皆胜意。',
+    '🎁 盲盒签语：平安果祝你平安顺遂，小柿子祝你「事事如意」。',
+    '🎁 盲盒签语：今晚适合喝一杯热可可，和喜欢的人看一场雪。',
+    '🎁 盲盒签语：所有认真期待的美好，都在悄悄奔你而来。',
+    '🎁 盲盒签语：愿冬夜暖灯长明，所行皆坦途。',
+  ],
+  modalHolidayWish: '圣诞祈福签',
   modalFrom: (author) => `来自 ${author}`,
   modalLoadError: (caption) => `${caption} — 图片加载失败`,
-  composerWishKicker: '奶油手写祝福卷轴 · 2026',
+  composerWishKicker: '宣纸红绳祝福签 · 2026',
   composerWishTitle: '挂上一句圣诞',
   composerWishTitleEm: '祝福。',
   composerPicKicker: '拍立得 / 金边圆框 · 2026',
@@ -208,18 +247,27 @@ const ZH: Translations = {
   fieldStyle: '挂件样式',
   stylePolaroid: '拍立得相框',
   styleMedallion: '金边圆框',
-  styleNote: '手写纸卷',
   fieldPhoto: '选择合照或个人照片',
-  fieldOptional: '选填',
   uploadPrompt: '点击选择照片或合照（自动轻量化压缩）',
   removePhoto: '移除照片',
-  submitWish: '挂上我的祝福',
-  submitPicture: '挂上我的照片',
+  submitWish: '挂祝福',
+  submitPicture: '挂照片',
   submitting: '正在挂到树枝上…',
   errNeedName: '请先填写你的署名。',
   errNeedMessage: '请写一句祝福或附言。',
   errNeedPhoto: '请先选择一张要挂上树的照片。',
   errSubmitFail: '暂时无法挂上挂件，请稍后重试。',
+  newTreeKicker: '创建专属圣诞树 · 2026',
+  newTreeTitle: '种一棵属于你的',
+  newTreeTitleEm: '圣诞树。',
+  newTreeRecipient: '收件人 / 圣诞树名字',
+  newTreeRecipientPlaceholder: '例如：小晚和朋友们',
+  newTreePedestal: '金色底座前缀（刻在 2026 之前）',
+  newTreePedestalPlaceholder: '例如：岁安 · ',
+  newTreeGreeting: '信纸寄语',
+  newTreeSubmit: '创建并复制分享链接',
+  newTreeCreating: '正在种下你的圣诞树…',
+  toastNewTreeCreated: '你的专属圣诞树已创建，链接已复制，快发给朋友一起装扮吧！',
 };
 
 const STORAGE_KEY = 'xmas-snowglobe-lang';
@@ -257,7 +305,7 @@ class I18nStore {
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {
-      // ignore storage errors in private mode
+      // ignore
     }
     document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
     for (const l of this.listeners) l(next, this.t);

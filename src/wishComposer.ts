@@ -5,6 +5,7 @@ import { i18n } from './i18n';
 export type ComposerMode = 'wish' | 'picture';
 
 export interface WishComposerOptions {
+  getTreeSlug: () => string;
   getOrnamentCount: () => number;
   onOrnamentCreated: (record: OrnamentRecord) => void;
 }
@@ -193,6 +194,7 @@ export class WishComposerModal {
 
       const slot = computeNextBranchSlot(this.opts.getOrnamentCount());
       const record = await createSharedOrnament({
+        tree_slug: this.opts.getTreeSlug(),
         author,
         message,
         style,
