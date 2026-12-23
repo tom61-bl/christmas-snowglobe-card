@@ -19,6 +19,8 @@ export interface OrnamentDisplayItem {
 export interface CardConfig {
   recipientName: string;
   year: string;
+  /** Optional prefix engraved before the year on the 3D gold pedestal, e.g. "TOM " -> "TOM 2026" or "XXX" -> "XXX2026" */
+  pedestalPrefix: string;
   greeting: string;
   defaultOrnaments: OrnamentDisplayItem[];
   bgm: {
@@ -31,6 +33,7 @@ export interface CardConfig {
 export const CARD_CONFIG: CardConfig = {
   recipientName: '[Recipient Name]',
   year: '2026',
+  pedestalPrefix: '',
   greeting: 'Merry Christmas',
   // All 4 default placeholder photos removed — tree displays real ornaments hung by you & friends
   defaultOrnaments: [],

@@ -57,6 +57,15 @@ function bootstrap(): void {
   const btnFrontView = document.getElementById('btn-front-view') as HTMLButtonElement;
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
   const btnGlassDome = document.getElementById('btn-glass-dome') as HTMLButtonElement;
+  const btnEngraveBase = document.getElementById('btn-engrave-base') as HTMLButtonElement;
+
+  const PREFIX_STORAGE_KEY = 'xmas-snowglobe-pedestal-prefix';
+  const urlPrefix = new URLSearchParams(window.location.search).get('prefix');
+  let pedestalPrefix =
+    urlPrefix !== null
+      ? urlPrefix.slice(0, 14)
+      : (window.localStorage.getItem(PREFIX_STORAGE_KEY) ?? CARD_CONFIG.pedestalPrefix);
+  const formatPedestalText = () => `${pedestalPrefix}${CARD_CONFIG.year}`;
 
   let toastTimer = 0;
   const showToast = (msg: string, ms = 3200) => {
@@ -153,6 +162,7 @@ function bootstrap(): void {
     btnFrontView.textContent = t.frontView;
     btnLetItSnow.textContent = t.letItSnow;
     btnGlassDome.textContent = t.glassDome;
+    btnEngraveBase.textContent = t.engraveBase;
     setText('txt-globe-hint', t.globeHint);
 
     const recipient = CARD_CONFIG.recipientName === '[Recipient Name]' && lang === 'zh'
@@ -197,7 +207,7 @@ function bootstrap(): void {
   const snowGlobe = new SnowGlobeScene({
     canvas: globeCanvas,
     initialOrnaments: ornaments,
-    year: CARD_CONFIG.year,
+    pedestalText: formatPedestalText(),
     onSelectOrnament: (idx) => photoModal.open(idx),
     onMoveOrnament: (id, slotAngle, slotY, slotRadius) => {
       const target = ornaments.find((o) => o.id === id);
@@ -296,6 +306,20 @@ function bootstrap(): void {
     snowGlobe.setGlassDomeVisible(next);
     btnGlassDome.setAttribute('aria-pressed', String(next));
     btnGlassDome.classList.toggle('is-active', next);
+  });
+
+  btnEngraveBase.addEventListener('click', () => {
+    const entered = window.prompt(i18n.t.engravePrompt, pedestalPrefix);
+    if (entered === null) return;
+    pedestalPrefix = entered.trim().slice(0, 14);
+    try {
+      window.localStorage.setItem(PREFIX_STORAGE_KEY, pedestalPrefix);
+    } catch {
+      // ignore private mode errors
+    }
+    const label = formatPedestalText();
+    snowGlobe.setPedestalText(label);
+    showToast(i18n.t.toastBaseUpdated(label), 2800);
   });
 
   // Wrapworth-Style Untie & Reveal Ceremony

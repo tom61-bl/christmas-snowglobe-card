@@ -22,6 +22,9 @@ export interface Translations {
   frontView: string;
   letItSnow: string;
   glassDome: string;
+  engraveBase: string;
+  engravePrompt: string;
+  toastBaseUpdated: (text: string) => string;
   globeHint: string;
   salutationPrefix: string;
   recipientPlaceholder: string;
@@ -93,6 +96,9 @@ const EN: Translations = {
   frontView: 'Front View',
   letItSnow: 'Let It Snow',
   glassDome: 'Glass Dome',
+  engraveBase: 'Base Label',
+  engravePrompt: 'Enter prefix before 2026 (e.g. ALEX → ALEX2026):',
+  toastBaseUpdated: (text) => `Pedestal engraved: ${text}`,
   globeHint: 'Drag globe to rotate · Drag your own wish/photo to move · Tap tree to shake · Tap star to sparkle',
   salutationPrefix: 'To ',
   recipientPlaceholder: '[Recipient Name]',
@@ -151,11 +157,11 @@ const ZH: Translations = {
   envelopeHint: '附原声版《Jingle Bells》与 360° 手作圣诞树水晶球',
   envelopeSkip: '跳过开场',
   envelopePreviewNote: '圣诞快乐！',
-  hangWish: '+ 挂一句祝福',
-  hangPicture: '+ 挂一张照片',
-  replay: '重播开场',
-  musicOn: '音乐已开',
-  musicOff: '音乐已关',
+  hangWish: '挂祝福',
+  hangPicture: '挂照片',
+  replay: '重播',
+  musicOn: '音乐 On',
+  musicOff: '音乐 Off',
   langToggle: 'EN',
   loadingGlobe: '正在唤醒你的圣诞水晶球…',
   fallbackTitle: '3D 水晶球暂不可用',
@@ -164,6 +170,9 @@ const ZH: Translations = {
   frontView: '正面回正',
   letItSnow: '飘落雪花',
   glassDome: '玻璃球罩',
+  engraveBase: '底座刻字',
+  engravePrompt: '输入 2026 前的前缀文字（例如输入 XXX 将刻为 XXX2026）：',
+  toastBaseUpdated: (text) => `底座已刻字：${text}`,
   globeHint: '拖动旋转 360° · 按住拖动自己挂的信/照片可自由移动 · 点树摇晃掉雪 · 点星流光',
   salutationPrefix: '致 ',
   recipientPlaceholder: '亲爱的朋友',
@@ -172,8 +181,8 @@ const ZH: Translations = {
   onThisTree: '树上的心意',
   emptyTreeHint: '树上还没有挂件，快来挂上第一句祝福或照片吧！',
   ornamentCount: (n) => `共 ${n} 件挂件`,
-  addWishInline: '+ 写祝福',
-  addPictureInline: '+ 贴照片',
+  addWishInline: '挂祝福',
+  addPictureInline: '挂照片',
   toastTreeShake: '毛毡树枝轻轻晃动，抖落了一阵细雪。',
   toastStarSparkle: '金色星光顺着圣诞树缓缓流淌。',
   toastGlobeShake: '水晶球摇起了一阵漫天飞雪！',

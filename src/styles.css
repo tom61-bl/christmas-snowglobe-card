@@ -407,6 +407,13 @@ textarea:focus-visible {
   flex-wrap: wrap;
 }
 
+.top-actions-primary,
+.top-actions-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-cta-accent {
   display: inline-flex;
   align-items: center;
@@ -997,19 +1004,76 @@ textarea:focus-visible {
 .composer-submit { max-width: none; width: 100%; }
 
 @media (max-width: 900px) {
-  .card-layout { grid-template-columns: 1fr; gap: 24px; padding-top: 12px; }
-  .globe-shell { max-width: 460px; aspect-ratio: 1 / 0.98; min-height: 290px; }
+  .card-layout { grid-template-columns: 1fr; gap: 20px; padding-top: 8px; padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px)); }
+  .globe-shell { max-width: 460px; height: min(54vh, 420px); aspect-ratio: auto; min-height: 280px; }
   .letter-card, .letter-card:hover { transform: none; max-width: 460px; }
 }
 
-@media (max-width: 520px) {
-  .floating-header { padding: 14px 14px 6px; }
-  .brand-text { font-size: 9.5px; letter-spacing: 0.12em; }
-  .btn-cta-accent, .btn-ghost-gold { padding: 6px 9px; font-size: 10.5px; }
-  .letter-inner-border { padding: 20px 18px; }
-  .thumb-ring { width: 48px; height: 48px; }
+@media (max-width: 560px) {
+  .floating-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 6px;
+  }
+
+  .brand-mark { justify-content: center; }
+  .brand-text { font-size: 10px; letter-spacing: 0.14em; }
+
+  .top-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .top-actions-primary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .top-actions-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .btn-cta-accent,
+  .btn-ghost-gold {
+    justify-content: center;
+    min-height: 36px;
+    padding: 8px 10px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .globe-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    max-width: 420px;
+    gap: 7px;
+  }
+
+  .btn-control {
+    min-height: 36px;
+    padding: 8px 6px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+
+  .globe-hint {
+    font-size: 11px;
+    line-height: 1.5;
+    padding: 0 6px;
+  }
+
+  .letter-inner-border { padding: 20px 16px; }
+  .thumb-ring { width: 50px; height: 50px; }
   .modal-nav-wrap { gap: 8px; }
   .modal-nav { width: 36px; height: 36px; font-size: 20px; }
+  .composer-modal { padding: 12px; }
+  .composer-inner { padding: 18px 16px 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@ import type { OrnamentDisplayItem } from './config';
 export interface SnowGlobeOptions {
   canvas: HTMLCanvasElement;
   initialOrnaments: OrnamentDisplayItem[];
-  year: string;
+  pedestalText: string;
   onSelectOrnament: (index: number) => void;
   onMoveOrnament: (id: string, slotAngle: number, slotY: number, slotRadius: number) => void;
   onEasterEgg: (kind: 'tree-shake' | 'star-sparkle' | 'globe-shake') => void;
@@ -48,6 +48,7 @@ export class SnowGlobeScene {
   private treeDragSurface: THREE.Mesh | null = null;
   private starHitMesh: THREE.Object3D | null = null;
   private pedestalHitMesh: THREE.Object3D | null = null;
+  private plaqueMat: THREE.MeshStandardMaterial | null = null;
   private ornamentIds = new Set<string>();
   private popInQueue: PopInEntry[] = [];
 
@@ -231,14 +232,15 @@ export class SnowGlobeScene {
     ring.position.y = -1.46;
     this.scene.add(ring);
 
-    // Year plaque
+    // Engraved pedestal plaque (supports custom prefix like "XXX2026")
+    this.plaqueMat = new THREE.MeshStandardMaterial({
+      map: this.createYearPlaqueTexture(this.opts.pedestalText),
+      metalness: 0.55,
+      roughness: 0.32,
+    });
     const plaque = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.495, 1.54, 0.32, 32, 1, true, -0.34, 0.68),
-      new THREE.MeshStandardMaterial({
-        map: this.createYearPlaqueTexture(this.opts.year),
-        metalness: 0.55,
-        roughness: 0.32,
-      }),
+      new THREE.CylinderGeometry(1.495, 1.54, 0.32, 32, 1, true, -0.44, 0.88),
+      this.plaqueMat,
     );
     plaque.position.y = -1.26;
     this.scene.add(plaque);
@@ -262,27 +264,41 @@ export class SnowGlobeScene {
     this.scene.add(treeMat);
   }
 
-  private createYearPlaqueTexture(year: string): THREE.CanvasTexture {
+  public setPedestalText(text: string): void {
+    if (!this.plaqueMat) return;
+    const oldMap = this.plaqueMat.map;
+    this.plaqueMat.map = this.createYearPlaqueTexture(text);
+    this.plaqueMat.needsUpdate = true;
+    oldMap?.dispose();
+  }
+
+  private createYearPlaqueTexture(label: string): THREE.CanvasTexture {
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
+    canvas.width = 640;
     canvas.height = 128;
     const ctx = canvas.getContext('2d')!;
-    const grad = ctx.createLinearGradient(0, 0, 512, 128);
+    const grad = ctx.createLinearGradient(0, 0, 640, 128);
     grad.addColorStop(0, '#c8a35f');
     grad.addColorStop(0.5, '#f0d6a0');
     grad.addColorStop(1, '#b68e4a');
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 128);
+    ctx.fillRect(0, 0, 640, 128);
 
     ctx.strokeStyle = 'rgba(58, 38, 14, 0.42)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(12, 12, 488, 104);
+    ctx.strokeRect(12, 12, 616, 104);
 
+    const display = `✦  ${label.trim() || '2026'}  ✦`;
+    let fontSize = 42;
     ctx.fillStyle = '#33200c';
-    ctx.font = '500 42px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`✦  ${year}  ✦`, 256, 66);
+    do {
+      ctx.font = `600 ${fontSize}px Georgia, "Songti SC", serif`;
+      if (ctx.measureText(display).width <= 560 || fontSize <= 22) break;
+      fontSize -= 2;
+    } while (fontSize > 22);
+    ctx.fillText(display, 320, 66);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
