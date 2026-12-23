@@ -263,16 +263,13 @@ function bootstrap(): void {
     },
     onTapPedestal: () => openEngraveBar(),
     onEasterEgg: (kind) => {
-      if (kind === 'tree-shake') showToast(i18n.t.toastTreeShake, 2400);
-      else if (kind === 'star-sparkle') showToast(i18n.t.toastStarSparkle, 2400);
-      else if (kind === 'star-wish') showToast(i18n.t.toastStarWish, 4200);
-      else if (kind === 'globe-shake') showToast(i18n.t.toastGlobeShake, 2400);
-      else if (kind === 'snowman-found') showToast(i18n.t.toastSnowmanFound, 3400);
-      else if (kind === 'gift-fortune') {
+      // Pure 3D physical animations & particle bursts handle visual feedback without noisy text toasts;
+      // only show a brief fortune line when opening a gift box blind-box!
+      if (kind === 'gift-fortune') {
         const list = i18n.t.giftFortunes;
         const msg = list[fortuneIdx % list.length];
         fortuneIdx++;
-        showToast(msg, 3800);
+        showToast(msg, 3400);
       }
     },
     onReady: () => {

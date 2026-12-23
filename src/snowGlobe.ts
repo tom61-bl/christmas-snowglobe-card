@@ -63,10 +63,22 @@ export class SnowGlobeScene {
   private fillLight: THREE.DirectionalLight | null = null;
   private candlelight = false;
 
-  // Easter egg animations (gift bounce, snowman hop, shooting star)
-  private bounceTargets: { obj: THREE.Object3D; baseY: number; progress: number; height: number }[] = [];
-  private shootingStarMesh: THREE.Mesh | null = null;
-  private shootingStarProgress = -1;
+  // Easter egg animations (gift lid open + jump, snowman spin-hop + wave, shooting star shower, 3D burst particles, star shockwave)
+  private bounceTargets: { obj: THREE.Object3D; baseY: number; progress: number; height: number; spin?: boolean }[] = [];
+  private giftLidAnims: { lidPivot: THREE.Group; progress: number }[] = [];
+  private snowmanArms: { left: THREE.Mesh; right: THREE.Mesh } | null = null;
+  private snowmanWaveProgress = -1;
+  private starSpinProgress = -1;
+  private starRingMesh: THREE.Mesh | null = null;
+  private starRingProgress = -1;
+  private meteors: { mesh: THREE.Mesh; start: THREE.Vector3; end: THREE.Vector3; progress: number; delay: number }[] = [];
+  private burstParticles: {
+    points: THREE.Points;
+    velocities: Float32Array;
+    age: number;
+    maxAge: number;
+    gravity: number;
+  }[] = [];
   private starHoldTimer = 0;
   private starHoldTriggered = false;
   private ornamentIds = new Set<string>();
@@ -218,18 +230,92 @@ export class SnowGlobeScene {
     this.starPointLight.position.set(0, 2.28, 0);
     this.scene.add(this.starPointLight);
 
-    // Shooting star comet mesh (hidden until long-press star easter egg)
-    const cometMat = new THREE.MeshBasicMaterial({
-      color: 0xfff0b8,
+    // Expanding golden shockwave ring for star tap
+    this.starRingMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.18, 0.28, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe699,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.starRingMesh.position.set(0, 2.9, 0);
+    this.starRingMesh.visible = false;
+    this.scene.add(this.starRingMesh);
+  }
+
+  private spawnBurstParticles(
+    worldPos: THREE.Vector3,
+    palette: number[],
+    count: number,
+    upwardBias: number,
+    speed: number,
+    size: number,
+  ): void {
+    if (this.reducedMotion) return;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    const col = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = worldPos.x + (Math.random() - 0.5) * 0.12;
+      positions[i * 3 + 1] = worldPos.y + (Math.random() - 0.5) * 0.12;
+      positions[i * 3 + 2] = worldPos.z + (Math.random() - 0.5) * 0.12;
+
+      const theta = Math.random() * Math.PI * 2;
+      const spread = (0.35 + Math.random() * 0.65) * speed;
+      velocities[i * 3] = Math.cos(theta) * spread;
+      velocities[i * 3 + 1] = (upwardBias + Math.random() * 0.9) * speed;
+      velocities[i * 3 + 2] = Math.sin(theta) * spread;
+
+      col.setHex(palette[i % palette.length]);
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size,
+      vertexColors: true,
       transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
+      opacity: 1,
       depthWrite: false,
+      blending: THREE.NormalBlending,
     });
-    this.shootingStarMesh = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.72, 10), cometMat);
-    this.shootingStarMesh.rotation.z = Math.PI * 0.65;
-    this.shootingStarMesh.visible = false;
-    this.scene.add(this.shootingStarMesh);
+
+    const points = new THREE.Points(geo, mat);
+    points.renderOrder = 8;
+    this.scene.add(points);
+    this.burstParticles.push({ points, velocities, age: 0, maxAge: 1.45, gravity: 2.3 });
+  }
+
+  private launchMeteorShower(): void {
+    if (this.reducedMotion) return;
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xfff0b8 : 0xffd578,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const mesh = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.78, 8), mat);
+      const start = new THREE.Vector3(-2.6 - Math.random() * 1.2, 2.2 + Math.random() * 1.4, -1.5 - Math.random() * 0.8);
+      const end = new THREE.Vector3(2.4 + Math.random() * 1.0, 0.5 + Math.random() * 1.1, -1.3 - Math.random() * 0.6);
+      const dir = end.clone().sub(start).normalize();
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.meteors.push({ mesh, start, end, progress: 0, delay: i * 0.16 });
+    }
   }
 
   public setCandlelightMode(enabled: boolean): void {
@@ -1042,7 +1128,16 @@ export class SnowGlobeScene {
     eyeL.position.set(-0.035, 0.37, -0.094);
     const eyeR = eyeL.clone();
     eyeR.position.x = 0.035;
-    this.snowmanGroup.add(sBot, sHead, scarf, nose, eyeL, eyeR);
+    // Cute twig arms that wave happily when tapped!
+    const armMat = new THREE.MeshStandardMaterial({ color: 0x4b2c1a, roughness: 0.9 });
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.14, 6), armMat);
+    armL.position.set(-0.15, 0.22, 0);
+    armL.rotation.z = 0.75;
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.14, 6), armMat);
+    armR.position.set(0.15, 0.22, 0);
+    armR.rotation.z = -0.75;
+    this.snowmanArms = { left: armL, right: armR };
+    this.snowmanGroup.add(sBot, sHead, scarf, nose, eyeL, eyeR, armL, armR);
     this.snowmanGroup.position.set(0.05, -0.82, -0.66);
     this.snowmanHitMeshes.push(sBot, sHead, scarf);
     this.scene.add(this.snowmanGroup);
@@ -1110,28 +1205,34 @@ export class SnowGlobeScene {
       group.add(boxMesh);
       this.giftHitMeshes.push(boxMesh);
 
-      // Subtle overhanging lid lip for real handmade gift-box craft
-      const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.022, 0.045, d + 0.022), boxMat);
-      lid.position.y = h / 2 - 0.015;
+      // Hinged lid pivot at the back edge so tapping the gift genuinely flips the lid open!
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, h / 2 - 0.015, -d / 2);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(w + 0.022, 0.048, d + 0.022), boxMat);
+      lid.position.set(0, 0, d / 2);
       lid.userData.giftGroup = group;
-      group.add(lid);
+      lid.userData.lidPivot = lidPivot;
+      lidPivot.add(lid);
+      this.giftHitMeshes.push(lid);
 
       if (g.rib !== null) {
         const ribMat = new THREE.MeshStandardMaterial({ color: g.rib, roughness: 0.42, metalness: 0.38 });
         group.add(
-          new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.02, 0.068), ribMat),
-          new THREE.Mesh(new THREE.BoxGeometry(0.068, h + 0.02, d + 0.03), ribMat),
+          new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, h + 0.01, 0.068), ribMat),
+          new THREE.Mesh(new THREE.BoxGeometry(0.068, h + 0.01, d + 0.03), ribMat),
         );
-        // Sculpted 4-loop ribbon bow
+        // Sculpted 4-loop ribbon bow attached to lid so it flips open with the lid!
         for (let b = 0; b < 4; b++) {
           const loop = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.016, 8, 16), ribMat);
           const a = (b / 4) * Math.PI * 2 + 0.4;
-          loop.position.set(Math.cos(a) * 0.042, h / 2 + 0.038, Math.sin(a) * 0.042);
+          loop.position.set(Math.cos(a) * 0.042, 0.05, d / 2 + Math.sin(a) * 0.042);
           loop.rotation.set(0.35, -a, 0.45);
-          group.add(loop);
+          lidPivot.add(loop);
         }
       }
 
+      boxMesh.userData.lidPivot = lidPivot;
+      group.add(lidPivot);
       group.position.set(g.pos[0], g.pos[1], g.pos[2]);
       group.rotation.y = g.rotY;
       this.scene.add(group);
@@ -1536,16 +1637,21 @@ export class SnowGlobeScene {
             this.dragCandidate = { id: obj.userData.ornamentId, group: obj as THREE.Group };
           }
         } else if (this.starHitMesh && this.raycaster.intersectObject(this.starHitMesh, false).length > 0) {
-          // Long-press star (900ms) triggers shooting star wish easter egg!
+          // Long-press star (800ms) launches a 6-comet golden meteor shower + stardust burst!
           this.starHoldTriggered = false;
           window.clearTimeout(this.starHoldTimer);
           this.starHoldTimer = window.setTimeout(() => {
             this.starHoldTriggered = true;
             this.starWaveTime = this.clock.elapsedTime;
-            this.shootingStarProgress = 0;
-            this.triggerSnowBurst(0.7);
+            this.starSpinProgress = 0;
+            this.starRingProgress = 0;
+            this.launchMeteorShower();
+            const starWorld = new THREE.Vector3();
+            this.starGroup?.getWorldPosition(starWorld);
+            this.spawnBurstParticles(starWorld, [0xfff2b2, 0xf5cc62, 0xffffff], 58, 0.65, 1.5, 0.075);
+            this.triggerSnowBurst(0.75);
             this.opts.onEasterEgg('star-wish');
-          }, 900);
+          }, 800);
         }
       }
     });
@@ -1643,14 +1749,15 @@ export class SnowGlobeScene {
     return 'none';
   }
 
-  private triggerBounce(obj: THREE.Object3D, height = 0.2): void {
+  private triggerBounce(obj: THREE.Object3D, height = 0.22, spin = false): void {
     if (this.reducedMotion) return;
     const existing = this.bounceTargets.find((b) => b.obj === obj);
     if (existing) {
       existing.progress = 0;
+      existing.spin = spin;
       return;
     }
-    this.bounceTargets.push({ obj, baseY: obj.position.y, progress: 0, height });
+    this.bounceTargets.push({ obj, baseY: obj.position.y, progress: 0, height, spin });
   }
 
   private handleTapAt(clientX: number, clientY: number): void {
@@ -1667,6 +1774,11 @@ export class SnowGlobeScene {
 
     if (this.starHitMesh && this.raycaster.intersectObject(this.starHitMesh, false).length > 0) {
       this.starWaveTime = this.clock.elapsedTime;
+      this.starSpinProgress = 0;
+      this.starRingProgress = 0;
+      const starWorld = new THREE.Vector3();
+      this.starGroup?.getWorldPosition(starWorld);
+      this.spawnBurstParticles(starWorld, [0xfff0b2, 0xf4c95d, 0xffffff], 36, 0.5, 1.25, 0.068);
       this.triggerSnowBurst(0.45);
       this.opts.onEasterEgg('star-sparkle');
       return;
@@ -1674,23 +1786,40 @@ export class SnowGlobeScene {
 
     const giftHits = this.raycaster.intersectObjects(this.giftHitMeshes, false);
     if (giftHits.length > 0) {
-      const grp = giftHits[0].object.userData.giftGroup as THREE.Object3D | undefined;
-      if (grp) this.triggerBounce(grp, 0.2);
+      const hitObj = giftHits[0].object;
+      const grp = hitObj.userData.giftGroup as THREE.Object3D | undefined;
+      const lidPivot = hitObj.userData.lidPivot as THREE.Group | undefined;
+      if (grp) {
+        this.triggerBounce(grp, 0.22, false);
+        const burstPos = grp.position.clone().add(new THREE.Vector3(0, 0.22, 0));
+        this.spawnBurstParticles(burstPos, [0xf5d678, 0xd9483b, 0xfffcf1, 0x7ea59e], 52, 1.25, 1.45, 0.068);
+      }
+      if (lidPivot) {
+        const existing = this.giftLidAnims.find((a) => a.lidPivot === lidPivot);
+        if (existing) existing.progress = 0;
+        else this.giftLidAnims.push({ lidPivot, progress: 0 });
+      }
       this.opts.onEasterEgg('gift-fortune');
       return;
     }
 
     if (this.snowmanGroup && this.raycaster.intersectObjects(this.snowmanHitMeshes, false).length > 0) {
-      this.triggerBounce(this.snowmanGroup, 0.24);
-      this.triggerSnowBurst(0.5);
+      this.triggerBounce(this.snowmanGroup, 0.3, true);
+      this.snowmanWaveProgress = 0;
+      const snowPos = this.snowmanGroup.position.clone().add(new THREE.Vector3(0, 0.42, 0));
+      this.spawnBurstParticles(snowPos, [0xd9384a, 0xfffcf1, 0xf5d678], 38, 1.0, 1.15, 0.068);
+      this.triggerSnowBurst(0.55);
       this.opts.onEasterEgg('snowman-found');
       return;
     }
 
-    if (this.raycaster.intersectObjects(this.treeHitMeshes, false).length > 0) {
+    const treeHits = this.raycaster.intersectObjects(this.treeHitMeshes, false);
+    if (treeHits.length > 0) {
       const dir = Math.random() > 0.5 ? 1 : -1;
-      this.triggerTreeWobble(0.14 * dir, (Math.random() - 0.5) * 0.07);
-      this.triggerSnowBurst(0.65);
+      this.triggerTreeWobble(0.22 * dir, (Math.random() - 0.5) * 0.1);
+      // Localized snow puff bursting directly off the tapped felt branch!
+      this.spawnBurstParticles(treeHits[0].point, [0xfffcf5, 0xe8f3f7, 0xfff2c2], 42, 0.35, 1.05, 0.065);
+      this.triggerSnowBurst(0.7);
       this.opts.onEasterEgg('tree-shake');
       return;
     }
@@ -1698,7 +1827,7 @@ export class SnowGlobeScene {
     if (this.pedestalHitMesh && this.raycaster.intersectObject(this.pedestalHitMesh, false).length > 0) {
       const now = performance.now();
       if (now - this.lastPedestalTap < 360) {
-        this.triggerTreeWobble(0.18, -0.09);
+        this.triggerTreeWobble(0.24, -0.11);
         this.triggerSnowBurst(1.0);
         this.opts.onEasterEgg('globe-shake');
       } else {
@@ -1790,36 +1919,120 @@ export class SnowGlobeScene {
       if (t >= 1) this.popInQueue.splice(i, 1);
     }
 
-    // Easter egg bounces (gift boxes & hidden felt snowman)
+    // Easter egg bounces (gifts & spinning double-hop snowman)
     for (let i = this.bounceTargets.length - 1; i >= 0; i--) {
       const b = this.bounceTargets[i];
-      b.progress = Math.min(1, b.progress + dt * 2.6);
-      const arc = Math.sin(b.progress * Math.PI);
+      b.progress = Math.min(1, b.progress + dt * 2.1);
+      const arc = Math.abs(Math.sin(b.progress * Math.PI * (b.spin ? 2 : 1)));
       b.obj.position.y = b.baseY + arc * b.height;
+      if (b.spin) {
+        b.obj.rotation.y = b.progress * Math.PI * 2;
+      }
       if (b.progress >= 1) {
         b.obj.position.y = b.baseY;
+        if (b.spin) b.obj.rotation.y = 0;
         this.bounceTargets.splice(i, 1);
       }
     }
 
-    // Long-press star shooting star comet animation
-    if (this.shootingStarMesh && this.shootingStarProgress >= 0) {
-      this.shootingStarProgress += dt * 0.95;
-      const p = this.shootingStarProgress;
-      const mat = this.shootingStarMesh.material as THREE.MeshBasicMaterial;
-      if (p < 1) {
-        this.shootingStarMesh.visible = true;
-        this.shootingStarMesh.position.set(
-          THREE.MathUtils.lerp(-2.8, 2.8, p),
-          THREE.MathUtils.lerp(2.6, 1.3, p),
-          -1.6,
-        );
-        mat.opacity = Math.sin(p * Math.PI) * 0.92;
-      } else {
-        this.shootingStarMesh.visible = false;
-        mat.opacity = 0;
-        this.shootingStarProgress = -1;
+    // Gift box hinged lid flip-open animation
+    for (let i = this.giftLidAnims.length - 1; i >= 0; i--) {
+      const a = this.giftLidAnims[i];
+      a.progress = Math.min(1, a.progress + dt * 1.15);
+      const openAngle = Math.sin(a.progress * Math.PI) * -1.35; // flips back ~77 deg then closes gently
+      a.lidPivot.rotation.x = openAngle;
+      if (a.progress >= 1) {
+        a.lidPivot.rotation.x = 0;
+        this.giftLidAnims.splice(i, 1);
       }
+    }
+
+    // Snowman happy waving twig arms
+    if (this.snowmanArms && this.snowmanWaveProgress >= 0) {
+      this.snowmanWaveProgress += dt * 1.3;
+      const w = Math.sin(this.snowmanWaveProgress * Math.PI * 6) * 0.55 * (1 - this.snowmanWaveProgress);
+      this.snowmanArms.left.rotation.z = 0.75 + w;
+      this.snowmanArms.right.rotation.z = -0.75 - w;
+      if (this.snowmanWaveProgress >= 1) {
+        this.snowmanArms.left.rotation.z = 0.75;
+        this.snowmanArms.right.rotation.z = -0.75;
+        this.snowmanWaveProgress = -1;
+      }
+    }
+
+    // Star celebratory spin & expanding golden shockwave ring
+    if (this.starGroup && this.starSpinProgress >= 0) {
+      this.starSpinProgress += dt * 1.6;
+      this.starGroup.rotation.y = this.starSpinProgress * Math.PI * 2;
+      const jump = Math.sin(this.starSpinProgress * Math.PI) * 0.16;
+      this.starGroup.position.y = 3.74 + jump;
+      if (this.starSpinProgress >= 1) {
+        this.starGroup.position.y = 3.74;
+        this.starSpinProgress = -1;
+      }
+    }
+
+    if (this.starRingMesh && this.starRingProgress >= 0) {
+      this.starRingProgress += dt * 1.45;
+      const p = this.starRingProgress;
+      const mat = this.starRingMesh.material as THREE.MeshBasicMaterial;
+      if (p < 1) {
+        this.starRingMesh.visible = true;
+        this.starRingMesh.lookAt(this.camera.position);
+        const s = 1 + p * 6.2;
+        this.starRingMesh.scale.set(s, s, 1);
+        mat.opacity = (1 - p) * 0.78;
+      } else {
+        this.starRingMesh.visible = false;
+        mat.opacity = 0;
+        this.starRingProgress = -1;
+      }
+    }
+
+    // 6-comet golden meteor shower
+    for (let i = this.meteors.length - 1; i >= 0; i--) {
+      const m = this.meteors[i];
+      if (m.delay > 0) {
+        m.delay -= dt;
+        continue;
+      }
+      m.progress += dt * 1.25;
+      const mat = m.mesh.material as THREE.MeshBasicMaterial;
+      if (m.progress < 1) {
+        m.mesh.visible = true;
+        m.mesh.position.lerpVectors(m.start, m.end, m.progress);
+        mat.opacity = Math.sin(m.progress * Math.PI) * 0.95;
+      } else {
+        this.scene.remove(m.mesh);
+        m.mesh.geometry.dispose();
+        mat.dispose();
+        this.meteors.splice(i, 1);
+      }
+    }
+
+    // 3D particle bursts (confetti fountains, snow puffs, golden stardust, snowman hearts)
+    for (let i = this.burstParticles.length - 1; i >= 0; i--) {
+      const bp = this.burstParticles[i];
+      bp.age += dt;
+      if (bp.age >= bp.maxAge) {
+        this.scene.remove(bp.points);
+        bp.points.geometry.dispose();
+        (bp.points.material as THREE.PointsMaterial).dispose();
+        this.burstParticles.splice(i, 1);
+        continue;
+      }
+      const posAttr = bp.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+      const count = bp.velocities.length / 3;
+      for (let j = 0; j < count; j++) {
+        const k = j * 3;
+        bp.velocities[k + 1] -= bp.gravity * dt;
+        arr[k] += bp.velocities[k] * dt;
+        arr[k + 1] += bp.velocities[k + 1] * dt;
+        arr[k + 2] += bp.velocities[k + 2] * dt;
+      }
+      posAttr.needsUpdate = true;
+      (bp.points.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - bp.age / bp.maxAge);
     }
 
     if (!this.reducedMotion) {
