@@ -14,7 +14,9 @@ import {
   markOrnamentOwned,
   subscribeToTreeRoom,
   updateOrnamentPosition,
+  updateTreeLetterStyle,
   updateTreePedestal,
+  type LetterStyle,
   type OrnamentRecord,
   type TreeMeta,
 } from './supabase';
@@ -84,6 +86,20 @@ function bootstrap(): void {
     recipient: CARD_CONFIG.recipientName,
     greeting: CARD_CONFIG.greeting,
     pedestal_text: `${new URLSearchParams(window.location.search).get('prefix')?.slice(0, 14) ?? CARD_CONFIG.pedestalPrefix}${CARD_CONFIG.year}`,
+    letter_style: 'xuan',
+  };
+
+  const letterCardEl = document.getElementById('letter-card');
+  const applyLetterTheme = (theme: LetterStyle) => {
+    const safe: LetterStyle = theme === 'botanical' || theme === 'lace' ? theme : 'xuan';
+    activeTreeMeta.letter_style = safe;
+    if (letterCardEl) letterCardEl.dataset.letterTheme = safe;
+    photoModal.setLetterTheme(safe);
+    document.querySelectorAll<HTMLButtonElement>('[data-letter-pick]').forEach((b) => {
+      const active = b.dataset.letterPick === safe;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
   };
 
   let toastTimer = 0;
@@ -170,7 +186,6 @@ function bootstrap(): void {
 
   i18n.subscribe((_lang, t) => {
     document.title = t.pageTitle;
-    setText('txt-brand-title', t.brandTitle);
     btnHangWish.textContent = t.hangWish;
     btnHangPicture.textContent = t.hangPicture;
     btnShareTree.textContent = t.shareTree;
@@ -206,8 +221,13 @@ function bootstrap(): void {
     setText('txt-upload-prompt', t.uploadPrompt);
     setText('btn-clear-photo', t.removePhoto);
     setText('lbl-style', t.fieldStyle);
-    setText('chip-polaroid', t.stylePolaroid);
-    setText('chip-medallion', t.styleMedallion);
+    setText('chip-stamp', t.styleStamp);
+    setText('chip-fluted', t.styleFluted);
+    setText('chip-wreath', t.styleWreath);
+    setText('chip-film', t.styleFilm);
+    setText('btn-theme-xuan', t.letterThemeXuan);
+    setText('btn-theme-botanical', t.letterThemeBotanical);
+    setText('btn-theme-lace', t.letterThemeLace);
     setText('lbl-message', t.fieldMessage);
 
     setText('new-tree-kicker', t.newTreeKicker);
@@ -327,6 +347,16 @@ function bootstrap(): void {
 
   btnPostmarkEngrave.addEventListener('click', openEngraveBar);
 
+  // Selectable Letter Cover Theme (L2 Xuan / L3 Botanical / L5 French Lace)
+  applyLetterTheme(activeTreeMeta.letter_style ?? 'xuan');
+  document.querySelectorAll<HTMLButtonElement>('[data-letter-pick]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.letterPick as LetterStyle;
+      applyLetterTheme(next);
+      void updateTreeLetterStyle(treeSlug, next);
+    });
+  });
+
   // Real-time Supabase Tree Room Sync
   const ownedIds = getOwnedOrnamentIds();
 
@@ -356,6 +386,7 @@ function bootstrap(): void {
       activeTreeMeta.pedestal_text = `${urlPrefix.slice(0, 14)}${CARD_CONFIG.year}`;
     }
     snowGlobe.setPedestalText(activeTreeMeta.pedestal_text);
+    applyLetterTheme(activeTreeMeta.letter_style ?? 'xuan');
     syncTreeMetaUI();
   });
 
@@ -377,6 +408,7 @@ function bootstrap(): void {
     onTreeUpdate: (meta) => {
       activeTreeMeta = meta;
       snowGlobe.setPedestalText(meta.pedestal_text);
+      if (meta.letter_style) applyLetterTheme(meta.letter_style);
       syncTreeMetaUI();
     },
   });

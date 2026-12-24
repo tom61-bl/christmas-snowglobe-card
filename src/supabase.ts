@@ -1,12 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export type OrnamentStyle = 'medallion' | 'polaroid' | 'note';
+export type OrnamentStyle = 'stamp' | 'fluted' | 'wreath' | 'film' | 'medallion' | 'polaroid' | 'note';
+export type LetterStyle = 'xuan' | 'botanical' | 'lace';
 
 export interface TreeMeta {
   slug: string;
   recipient: string;
   greeting: string;
   pedestal_text: string;
+  letter_style?: LetterStyle;
   created_at?: string;
 }
 
@@ -98,6 +100,18 @@ export async function updateTreePedestal(slug: string, pedestal_text: string): P
     await sb
       .from('trees')
       .upsert({ slug, pedestal_text }, { onConflict: 'slug' });
+  } catch {
+    // ignore offline errors
+  }
+}
+
+export async function updateTreeLetterStyle(slug: string, letter_style: LetterStyle): Promise<void> {
+  const sb = getClient();
+  if (!sb) return;
+  try {
+    await sb
+      .from('trees')
+      .upsert({ slug, letter_style }, { onConflict: 'slug' });
   } catch {
     // ignore offline errors
   }

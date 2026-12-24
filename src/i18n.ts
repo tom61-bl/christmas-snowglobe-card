@@ -64,8 +64,13 @@ export interface Translations {
   fieldMessageWishPlaceholder: string;
   fieldMessagePicPlaceholder: string;
   fieldStyle: string;
-  stylePolaroid: string;
-  styleMedallion: string;
+  styleStamp: string;
+  styleFluted: string;
+  styleWreath: string;
+  styleFilm: string;
+  letterThemeXuan: string;
+  letterThemeBotanical: string;
+  letterThemeLace: string;
   fieldPhoto: string;
   uploadPrompt: string;
   removePhoto: string;
@@ -150,7 +155,7 @@ const EN: Translations = {
   composerWishKicker: 'HANDWRITTEN BLESSING SCROLL · 2026',
   composerWishTitle: 'Hang a holiday ',
   composerWishTitleEm: 'wish.',
-  composerPicKicker: 'POLAROID OR MEDALLION · 2026',
+  composerPicKicker: 'CURATED MUSEUM FRAMES · 2026',
   composerPicTitle: 'Hang a favorite ',
   composerPicTitleEm: 'picture.',
   fieldAuthor: 'Your Name',
@@ -159,8 +164,13 @@ const EN: Translations = {
   fieldMessageWishPlaceholder: 'Write a warm holiday wish for the tree…',
   fieldMessagePicPlaceholder: 'Add a short memory or caption for this photo…',
   fieldStyle: 'Frame Style',
-  stylePolaroid: 'Polaroid Frame',
-  styleMedallion: 'Gold Medallion',
+  styleStamp: 'F2 · Postage Stamp',
+  styleFluted: 'F4 · Fluted Glass',
+  styleWreath: 'F5 · Felt Wreath',
+  styleFilm: 'F6 · 35mm Film',
+  letterThemeXuan: 'L2 · Xuan Scroll',
+  letterThemeBotanical: 'L3 · Botanical',
+  letterThemeLace: 'L5 · French Lace',
   fieldPhoto: 'Photo or Group Selfie',
   uploadPrompt: 'Choose a photo or group selfie (auto-compressed)',
   removePhoto: 'Remove photo',
@@ -245,7 +255,7 @@ const ZH: Translations = {
   composerWishKicker: '宣纸红绳祝福签 · 2026',
   composerWishTitle: '挂上一句圣诞',
   composerWishTitleEm: '祝福。',
-  composerPicKicker: '拍立得 / 金边圆框 · 2026',
+  composerPicKicker: '典藏艺术相框 · 2026',
   composerPicTitle: '挂上一张珍贵',
   composerPicTitleEm: '照片。',
   fieldAuthor: '你的署名',
@@ -253,9 +263,14 @@ const ZH: Translations = {
   fieldMessage: '想说的话',
   fieldMessageWishPlaceholder: '写一句给 2026 圣诞节的温暖祝福…',
   fieldMessagePicPlaceholder: '为这张合照或照片写一句附言…',
-  fieldStyle: '挂件样式',
-  stylePolaroid: '拍立得相框',
-  styleMedallion: '金边圆框',
+  fieldStyle: '选择相框质感',
+  styleStamp: '复古邮票',
+  styleFluted: '长虹玻璃',
+  styleWreath: '毛毡刺绣',
+  styleFilm: '35mm 胶片',
+  letterThemeXuan: '洒金宣纸',
+  letterThemeBotanical: '植物毛边',
+  letterThemeLace: '法式蕾丝',
   fieldPhoto: '选择合照或个人照片',
   uploadPrompt: '点击选择照片或合照（自动轻量化压缩）',
   removePhoto: '移除照片',

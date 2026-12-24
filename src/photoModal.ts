@@ -18,7 +18,13 @@ export class PhotoFlipModal {
   private btnClose: HTMLButtonElement;
   private btnPrev: HTMLButtonElement;
   private btnNext: HTMLButtonElement;
+  private btnPrevMobile: HTMLButtonElement;
+  private btnNextMobile: HTMLButtonElement;
   private btnMove: HTMLButtonElement;
+  private frameMetaBar: HTMLElement;
+  private frameMetaLeft: HTMLElement;
+  private frameMetaRight: HTMLElement;
+  private letterTheme: 'xuan' | 'botanical' | 'lace' = 'xuan';
 
   private items: OrnamentDisplayItem[];
   private onRequestMove?: (id: string) => void;
@@ -48,7 +54,12 @@ export class PhotoFlipModal {
     this.btnClose = document.getElementById('btn-modal-close') as HTMLButtonElement;
     this.btnPrev = document.getElementById('btn-modal-prev') as HTMLButtonElement;
     this.btnNext = document.getElementById('btn-modal-next') as HTMLButtonElement;
+    this.btnPrevMobile = document.getElementById('btn-modal-prev-mobile') as HTMLButtonElement;
+    this.btnNextMobile = document.getElementById('btn-modal-next-mobile') as HTMLButtonElement;
     this.btnMove = document.getElementById('btn-modal-move') as HTMLButtonElement;
+    this.frameMetaBar = document.getElementById('modal-frame-meta')!;
+    this.frameMetaLeft = document.getElementById('frame-meta-left')!;
+    this.frameMetaRight = document.getElementById('frame-meta-right')!;
 
     this.bindEvents();
   }
@@ -57,11 +68,18 @@ export class PhotoFlipModal {
     this.items = items;
   }
 
+  public setLetterTheme(theme: 'xuan' | 'botanical' | 'lace'): void {
+    this.letterTheme = theme;
+    this.notePaperEl.dataset.letterTheme = theme;
+  }
+
   private bindEvents(): void {
     this.btnClose.addEventListener('click', () => this.close());
     this.backdropEl.addEventListener('click', () => this.close());
     this.btnPrev.addEventListener('click', () => this.step(-1));
     this.btnNext.addEventListener('click', () => this.step(1));
+    this.btnPrevMobile.addEventListener('click', () => this.step(-1));
+    this.btnNextMobile.addEventListener('click', () => this.step(1));
     this.btnMove.addEventListener('click', () => {
       const current = this.items[this.currentIndex];
       if (!current) return;
@@ -159,10 +177,16 @@ export class PhotoFlipModal {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const startClass = direction >= 0 ? 'is-flipped-right' : 'is-flipped-left';
+    const isMobile = window.innerWidth <= 640;
 
     if (!item.photoUrl) {
-      const cardW = Math.min(window.innerWidth * 0.78, 460);
-      const cardH = Math.min(window.innerHeight * 0.52, 340);
+      this.flipCardEl.dataset.frame = 'note';
+      this.notePaperEl.dataset.letterTheme = this.letterTheme;
+      this.frameMetaBar.hidden = true;
+      const cardW = isMobile
+        ? Math.min(window.innerWidth - 36, 400)
+        : Math.min(window.innerWidth - 160, 460);
+      const cardH = Math.min(window.innerHeight * 0.48, 340);
       this.flipCardEl.style.width = `${Math.round(cardW)}px`;
       this.flipCardEl.style.height = `${Math.round(cardH)}px`;
       this.noteKickerEl.textContent = t.modalHolidayWish;
@@ -182,6 +206,21 @@ export class PhotoFlipModal {
       this.flipCardEl.classList.add('is-revealed');
       return;
     }
+
+    const frameStyle = item.style === 'note' ? 'stamp' : item.style;
+    this.flipCardEl.dataset.frame = frameStyle;
+    const archivalCopy: Record<string, [string, string]> = {
+      stamp: ['NORTH POLE POST', '26¢ · DEC 2026'],
+      fluted: ['CRYSTAL EDITION', 'DEC 25 · 2026'],
+      wreath: ['HANDCRAFTED FELT', 'WINTER · 2026'],
+      film: ['KODAK PORTRA 400', '25A · DEC 2026'],
+      polaroid: ['WINTER KEEPSAKE', 'DEC 25 · 2026'],
+      medallion: ['GILDED LOCKET', '2026'],
+    };
+    const [leftMeta, rightMeta] = archivalCopy[frameStyle] ?? ['KEEPSAKE ARCHIVE', '2026'];
+    this.frameMetaLeft.textContent = leftMeta;
+    this.frameMetaRight.textContent = rightMeta;
+    this.frameMetaBar.hidden = frameStyle === 'film' || frameStyle === 'wreath';
 
     const loader = new Image();
     loader.decoding = 'async';
@@ -208,15 +247,25 @@ export class PhotoFlipModal {
     const nw = loader.naturalWidth || 960;
     const nh = loader.naturalHeight || 720;
     const aspect = nw / nh;
-    const maxW = Math.min(window.innerWidth * 0.78, 740);
-    const maxH = Math.min(window.innerHeight * 0.62, 580);
+    const maxW = isMobile
+      ? Math.min(window.innerWidth - 36, 400)
+      : Math.min(window.innerWidth - 180, 680);
+    const maxH = isMobile
+      ? Math.min(window.innerHeight * 0.50, 420)
+      : Math.min(window.innerHeight * 0.60, 560);
 
-    let targetW = maxW;
-    let targetH = targetW / aspect;
-    if (targetH > maxH) {
-      targetH = maxH;
-      targetW = targetH * aspect;
+    // Account for frame border/archival footer height so photo never distorts
+    const extraH = frameStyle === 'film' ? 54 : frameStyle === 'wreath' ? 40 : 62;
+    const extraW = frameStyle === 'film' ? 58 : 34;
+
+    let innerW = maxW - extraW;
+    let innerH = innerW / aspect;
+    if (innerH > maxH - extraH) {
+      innerH = maxH - extraH;
+      innerW = innerH * aspect;
     }
+    const targetW = Math.max(210, Math.min(maxW, innerW + extraW));
+    const targetH = Math.max(210, Math.min(maxH, innerH + extraH));
 
     this.flipCardEl.style.width = `${Math.round(targetW)}px`;
     this.flipCardEl.style.height = `${Math.round(targetH)}px`;

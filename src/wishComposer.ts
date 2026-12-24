@@ -35,7 +35,7 @@ export class WishComposerModal {
   private closeBtn: HTMLButtonElement;
 
   private mode: ComposerMode = 'wish';
-  private selectedStyle: OrnamentStyle = 'polaroid';
+  private selectedStyle: OrnamentStyle = 'stamp';
   private selectedFile: File | null = null;
   private previewObjectUrl: string | null = null;
   private isSubmitting = false;
@@ -144,7 +144,7 @@ export class WishComposerModal {
 
   public open(mode: ComposerMode): void {
     this.mode = mode;
-    this.selectedStyle = mode === 'picture' ? 'polaroid' : 'note';
+    this.selectedStyle = mode === 'picture' ? 'stamp' : 'note';
     this.syncStyleChips();
     this.syncCopy();
     this.errorEl.hidden = true;

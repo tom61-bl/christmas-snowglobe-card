@@ -846,7 +846,7 @@ export class SnowGlobeScene {
   }
 
   private buildStorybookCharmsAndBaubles(): void {
-    // Matte pastel baubles matching the reference photo
+    // Matte pastel baubles with metallic crown caps & hanging loops (matching reference photo)
     const baubleSpecs = [
       { angle: -0.95, y: 1.88, r: 0.70, color: 0x4b749c, size: 0.082 },
       { angle: 0.85, y: 1.86, r: 0.72, color: 0xc5dde2, size: 0.092 },
@@ -860,217 +860,455 @@ export class SnowGlobeScene {
       { angle: 2.15, y: 0.78, r: 1.12, color: 0xc5dde2, size: 0.088 },
     ];
 
-    const capGeo = new THREE.CylinderGeometry(0.022, 0.026, 0.024, 12);
+    const capGeo = new THREE.CylinderGeometry(0.02, 0.026, 0.024, 14);
+    const loopGeo = new THREE.TorusGeometry(0.014, 0.004, 8, 14);
+    const makeCanvasTex = (w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void): THREE.CanvasTexture => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      draw(c.getContext('2d')!);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+
     for (const b of baubleSpecs) {
       const grp = new THREE.Group();
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(b.size, 20, 20),
-        new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.68, metalness: 0.08 }),
+        new THREE.SphereGeometry(b.size, 22, 22),
+        new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.62, metalness: 0.1 }),
       );
       const cap = new THREE.Mesh(capGeo, this.goldRimMat);
       cap.position.y = b.size + 0.008;
-      grp.add(sphere, cap);
+      const loop = new THREE.Mesh(loopGeo, this.goldRimMat);
+      loop.position.y = b.size + 0.028;
+      grp.add(sphere, cap, loop);
       grp.position.set(Math.sin(b.angle) * b.r, b.y, Math.cos(b.angle) * b.r);
       this.treePivot.add(grp);
     }
 
-    // --- Reference-Faithful Handcrafted Storybook Charms ---
-    // 1. Miniature Santa Figurine (red velvet robe + white beard + gold staff)
+    const darkInkMat = new THREE.MeshStandardMaterial({ color: 0x241916, roughness: 0.75 });
+
+    // --- Handcrafted Multi-Part Storybook Miniatures (Lathe + Extrude + Tube + Painted Detail) ---
+
+    // 1. Sculpted Santa Figurine (flared velvet cloak with painted gold/fur trim, rosy face, beard, gold crozier staff)
     const santa = new THREE.Group();
+    const santaRobeTex = makeCanvasTex(128, 128, (ctx) => {
+      ctx.fillStyle = '#cf3b35';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#faf4e6';
+      ctx.fillRect(0, 108, 128, 20);
+      ctx.fillStyle = '#ecc262';
+      ctx.fillRect(58, 0, 12, 108);
+      ctx.fillStyle = '#f6e1a4';
+      ctx.fillRect(62, 0, 4, 108);
+    });
+    const robeProfile = [
+      new THREE.Vector2(0.0, -0.09),
+      new THREE.Vector2(0.076, -0.09),
+      new THREE.Vector2(0.072, -0.02),
+      new THREE.Vector2(0.056, 0.06),
+      new THREE.Vector2(0.032, 0.085),
+    ];
     const robe = new THREE.Mesh(
-      new THREE.ConeGeometry(0.072, 0.16, 16),
-      new THREE.MeshStandardMaterial({ color: 0xd6483e, roughness: 0.78 }),
+      new THREE.LatheGeometry(robeProfile, 22),
+      new THREE.MeshStandardMaterial({ map: santaRobeTex, roughness: 0.76 }),
     );
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.04, 14, 14),
-      new THREE.MeshStandardMaterial({ color: 0xf8d8be, roughness: 0.75 }),
+    const santaHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.042, 18, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf8d8be, roughness: 0.72 }),
     );
-    head.position.y = 0.095;
-    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.055, 12), this.creamPaperMat);
-    beard.rotation.x = Math.PI;
-    beard.position.set(0, 0.068, 0.025);
+    santaHead.position.y = 0.108;
+    const sEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 8), darkInkMat);
+    sEyeL.position.set(-0.014, 0.114, 0.036);
+    const sEyeR = sEyeL.clone();
+    sEyeR.position.x = 0.014;
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 12), this.creamPaperMat);
+    beard.scale.set(1.02, 1.25, 0.65);
+    beard.position.set(0, 0.078, 0.026);
+    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.012, 10, 20), this.creamPaperMat);
+    hatBrim.rotation.x = Math.PI / 2;
+    hatBrim.position.y = 0.136;
     const hat = new THREE.Mesh(
-      new THREE.ConeGeometry(0.042, 0.08, 12),
-      new THREE.MeshStandardMaterial({ color: 0xd6483e, roughness: 0.78 }),
+      new THREE.ConeGeometry(0.04, 0.095, 16),
+      new THREE.MeshStandardMaterial({ color: 0xcf3b35, roughness: 0.78 }),
     );
-    hat.position.y = 0.145;
-    santa.add(robe, head, beard, hat);
+    hat.position.set(0, 0.18, -0.005);
+    hat.rotation.x = -0.14;
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 10), this.creamPaperMat);
+    pom.position.set(0, 0.228, -0.012);
+    // Curved golden crozier staff
+    const staffCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.068, -0.08, 0.032),
+      new THREE.Vector3(0.068, 0.075, 0.032),
+      new THREE.Vector3(0.078, 0.112, 0.032),
+      new THREE.Vector3(0.096, 0.105, 0.032),
+    ]);
+    const staff = new THREE.Mesh(new THREE.TubeGeometry(staffCurve, 16, 0.006, 8, false), this.goldRimMat);
+    santa.add(robe, santaHead, sEyeL, sEyeR, beard, hatBrim, hat, pom, staff);
     santa.position.set(-0.08, 1.92, 0.68);
     this.treePivot.add(santa);
 
-    // 2. Smiling White Ceramic Mug with Cocoa
+    // 2. Smiling White Ceramic Mug with Painted Face & Curved Handle
     const mug = new THREE.Group();
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.064, 0.115, 20), this.creamPaperMat);
+    const mugFaceTex = makeCanvasTex(256, 128, (ctx) => {
+      ctx.fillStyle = '#fbf7ee';
+      ctx.fillRect(0, 0, 256, 128);
+      // Cute kawaii eyes + rosy cheeks + smile centered at front UV
+      ctx.fillStyle = '#2d2320';
+      ctx.beginPath(); ctx.arc(112, 62, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(144, 62, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(232, 134, 134, 0.65)';
+      ctx.beginPath(); ctx.ellipse(102, 72, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(154, 72, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2d2320';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(128, 69, 8, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    });
+    const cupProfile = [
+      new THREE.Vector2(0.0, -0.058),
+      new THREE.Vector2(0.056, -0.058),
+      new THREE.Vector2(0.068, -0.032),
+      new THREE.Vector2(0.072, 0.038),
+      new THREE.Vector2(0.068, 0.060),
+      new THREE.Vector2(0.058, 0.060),
+    ];
+    const cup = new THREE.Mesh(
+      new THREE.LatheGeometry(cupProfile, 26),
+      new THREE.MeshStandardMaterial({ map: mugFaceTex, roughness: 0.32, metalness: 0.04 }),
+    );
+    cup.rotation.y = -Math.PI / 2;
     const cocoa = new THREE.Mesh(
-      new THREE.CircleGeometry(0.062, 16),
-      new THREE.MeshStandardMaterial({ color: 0x6b3b24, roughness: 0.5 }),
+      new THREE.CircleGeometry(0.06, 20),
+      new THREE.MeshStandardMaterial({ color: 0x5d311c, roughness: 0.35 }),
     );
     cocoa.rotation.x = -Math.PI / 2;
-    cocoa.position.y = 0.052;
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.011, 8, 16), this.creamPaperMat);
-    handle.position.set(-0.07, 0, 0);
+    cocoa.position.y = 0.054;
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.066, 0.032, 0),
+      new THREE.Vector3(-0.105, 0.028, 0),
+      new THREE.Vector3(-0.105, -0.028, 0),
+      new THREE.Vector3(-0.062, -0.032, 0),
+    ]);
+    const handle = new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 14, 0.011, 8, false), this.creamPaperMat);
     mug.add(cup, cocoa, handle);
     mug.position.set(-0.18, 1.18, 0.96);
-    mug.rotation.y = 0.25;
+    mug.rotation.y = 0.22;
     this.treePivot.add(mug);
 
-    // 3. Golden Bell with Red Ribbon Tie
+    // 3. Flared Lathe Golden Bell with Embossed Rim & Crimson Bow
     const bell = new THREE.Group();
-    const bellBody = new THREE.Mesh(
-      new THREE.ConeGeometry(0.078, 0.135, 18, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0xe8bc4e, roughness: 0.42, metalness: 0.45, side: THREE.DoubleSide }),
-    );
-    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), this.goldRimMat);
-    clapper.position.y = -0.07;
-    const bellBow = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), this.bowMat);
-    bellBow.position.y = 0.072;
-    bell.add(bellBody, clapper, bellBow);
+    const bellProfile = [
+      new THREE.Vector2(0.016, 0.072),
+      new THREE.Vector2(0.034, 0.055),
+      new THREE.Vector2(0.048, 0.008),
+      new THREE.Vector2(0.076, -0.052),
+      new THREE.Vector2(0.088, -0.066),
+      new THREE.Vector2(0.076, -0.068),
+    ];
+    const bellMat = new THREE.MeshStandardMaterial({ color: 0xebbf50, roughness: 0.34, metalness: 0.56, side: THREE.DoubleSide });
+    const bellBody = new THREE.Mesh(new THREE.LatheGeometry(bellProfile, 26), bellMat);
+    const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 12), this.goldRimMat);
+    clapper.position.y = -0.072;
+    const bellLoop = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.006, 8, 14), this.goldRimMat);
+    bellLoop.position.y = 0.084;
+    const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.008, 8, 14), this.bowMat);
+    bowL.position.set(-0.022, 0.072, 0.014);
+    bowL.rotation.z = 0.4;
+    const bowR = bowL.clone();
+    bowR.position.x = 0.022;
+    bowR.rotation.z = -0.4;
+    bell.add(bellBody, clapper, bellLoop, bowL, bowR);
     bell.position.set(-0.96, 1.32, 0.34);
     bell.rotation.z = 0.18;
     this.treePivot.add(bell);
 
-    // 4. Musical Paper Scroll
+    // 4. Curved Musical Sheet Scroll with Painted Staff & Notes
     const scroll = new THREE.Group();
-    const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.145, 0.014), this.creamPaperMat);
-    const topRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.125, 12), this.creamPaperMat);
+    const scoreTex = makeCanvasTex(128, 160, (ctx) => {
+      ctx.fillStyle = '#fcf6e8';
+      ctx.fillRect(0, 0, 128, 160);
+      ctx.strokeStyle = 'rgba(72, 54, 42, 0.55)';
+      ctx.lineWidth = 1.4;
+      for (let group = 0; group < 3; group++) {
+        const base = 24 + group * 44;
+        for (let l = 0; l < 5; l++) {
+          ctx.beginPath(); ctx.moveTo(14, base + l * 5); ctx.lineTo(114, base + l * 5); ctx.stroke();
+        }
+        ctx.fillStyle = '#3b261c';
+        for (let n = 0; n < 4; n++) {
+          const nx = 26 + n * 24;
+          const ny = base + ((n * 7 + group * 3) % 18);
+          ctx.beginPath(); ctx.ellipse(nx, ny, 4.2, 3, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(nx + 3, ny - 15, 1.8, 15);
+        }
+      }
+    });
+    const sheet = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.115, 0.145, 6, 10),
+      new THREE.MeshStandardMaterial({ map: scoreTex, roughness: 0.85, side: THREE.DoubleSide }),
+    );
+    // Gentle S-wave curve on the parchment
+    const sPos = sheet.geometry.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < sPos.count; i++) {
+      const py = sPos.getY(i);
+      sPos.setZ(i, Math.sin(py * 24) * 0.012);
+    }
+    sheet.geometry.computeVertexNormals();
+    const topRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.125, 14), this.creamPaperMat);
     topRoll.rotation.z = Math.PI / 2;
-    topRoll.position.y = 0.072;
+    topRoll.position.set(0, 0.072, 0.01);
     const botRoll = topRoll.clone();
-    botRoll.position.y = -0.072;
+    botRoll.position.set(0, -0.072, -0.01);
     scroll.add(sheet, topRoll, botRoll);
     scroll.position.set(0.76, 1.32, 0.66);
     scroll.rotation.y = 0.72;
     this.treePivot.add(scroll);
 
-    // 5. Classical Wooden Violin
+    // 5. Sculpted Classical Wooden Violin (Extruded figure-8 spruce body + painted f-holes + ebony neck + 4 strings)
     const violin = new THREE.Group();
-    const woodMat = new THREE.MeshStandardMaterial({ color: 0x824c2a, roughness: 0.68 });
-    const vBot = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 14), woodMat);
-    vBot.scale.set(1, 1.15, 0.42);
-    vBot.position.y = -0.04;
-    const vTop = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 14), woodMat);
-    vTop.scale.set(1, 1.1, 0.42);
-    vTop.position.y = 0.032;
-    const vNeck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.01, 0.012, 0.12, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3b2113, roughness: 0.75 }),
-    );
-    vNeck.position.y = 0.11;
-    violin.add(vBot, vTop, vNeck);
+    const violinShape = new THREE.Shape();
+    violinShape.moveTo(0, -0.088);
+    violinShape.bezierCurveTo(0.062, -0.088, 0.068, -0.032, 0.032, -0.008);
+    violinShape.bezierCurveTo(0.022, 0.006, 0.022, 0.022, 0.042, 0.034);
+    violinShape.bezierCurveTo(0.056, 0.052, 0.042, 0.086, 0, 0.086);
+    violinShape.bezierCurveTo(-0.042, 0.086, -0.056, 0.052, -0.042, 0.034);
+    violinShape.bezierCurveTo(-0.022, 0.022, -0.022, 0.006, -0.032, -0.008);
+    violinShape.bezierCurveTo(-0.068, -0.032, -0.062, -0.088, 0, -0.088);
+    const violinGeo = new THREE.ExtrudeGeometry(violinShape, {
+      depth: 0.022,
+      bevelEnabled: true,
+      bevelThickness: 0.006,
+      bevelSize: 0.004,
+      bevelSegments: 2,
+    });
+    violinGeo.center();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d5029, roughness: 0.45, metalness: 0.08 });
+    const vBody = new THREE.Mesh(violinGeo, woodMat);
+    const vNeck = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.11, 0.012), darkInkMat);
+    vNeck.position.set(0, 0.115, 0.008);
+    const vFingerboard = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.12, 0.008), darkInkMat);
+    vFingerboard.position.set(0, 0.065, 0.016);
+    const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.036, 0.008), darkInkMat);
+    vTail.position.set(0, -0.055, 0.016);
+    const vBridge = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.006, 0.012), this.creamPaperMat);
+    vBridge.position.set(0, -0.018, 0.018);
+    const vScroll = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.005, 8, 12), woodMat);
+    vScroll.position.set(0, 0.172, 0.006);
+    violin.add(vBody, vNeck, vFingerboard, vTail, vBridge, vScroll);
     violin.position.set(-0.62, 0.78, 0.96);
     violin.rotation.y = -0.55;
     this.treePivot.add(violin);
 
-    // 6. Miniature Snowman Globe Charm
+    // 6. Miniature Snowman Globe Charm (wood plinth + top-hat snowman + glossy glass dome)
     const miniGlobe = new THREE.Group();
-    const miniBase = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.036, 16), this.creamPaperMat);
-    miniBase.position.y = -0.056;
-    const miniBody = new THREE.Mesh(new THREE.SphereGeometry(0.038, 12, 12), this.creamPaperMat);
-    miniBody.position.y = -0.015;
-    const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 12), this.creamPaperMat);
-    miniHead.position.y = 0.032;
-    const miniGlass = new THREE.Mesh(
-      new THREE.SphereGeometry(0.084, 18, 16),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.1, depthWrite: false }),
+    const miniBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.064, 0.076, 0.038, 18),
+      new THREE.MeshStandardMaterial({ color: 0xd9b366, roughness: 0.42, metalness: 0.4 }),
     );
-    miniGlobe.add(miniBase, miniBody, miniHead, miniGlass);
+    miniBase.position.y = -0.056;
+    const miniBody = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 14), this.creamPaperMat);
+    miniBody.position.y = -0.014;
+    const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 14), this.creamPaperMat);
+    miniHead.position.y = 0.032;
+    const miniScarf = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 14), this.bowMat);
+    miniScarf.rotation.x = Math.PI / 2;
+    miniScarf.position.y = 0.012;
+    const miniHat = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.022, 12), darkInkMat);
+    miniHat.position.y = 0.058;
+    const miniGlass = new THREE.Mesh(
+      new THREE.SphereGeometry(0.084, 20, 18),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.24, roughness: 0.06, clearcoat: 1, depthWrite: false }),
+    );
+    miniGlobe.add(miniBase, miniBody, miniHead, miniScarf, miniHat, miniGlass);
     miniGlobe.position.set(-0.36, 1.88, 0.84);
     this.treePivot.add(miniGlobe);
 
-    // 7. Golden Gothic Cathedral (iconic bottom-center charm from reference photo!)
+    // 7. Golden Gothic Cathedral (multi-spire facade with painted arched windows — reference photo centerpiece!)
     const cathedral = new THREE.Group();
-    const cathMat = new THREE.MeshStandardMaterial({ color: 0xebc35b, roughness: 0.48, metalness: 0.32 });
-    const cathBase = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.11, 0.055), cathMat);
-    const spireCenter = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.17, 4), cathMat);
-    spireCenter.position.y = 0.13;
-    const spireL = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.11, 4), cathMat);
-    spireL.position.set(-0.075, 0.10, 0);
+    const cathTex = makeCanvasTex(256, 160, (ctx) => {
+      ctx.fillStyle = '#efc65d';
+      ctx.fillRect(0, 0, 256, 160);
+      ctx.fillStyle = '#5c4116';
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 7; col++) {
+          const x = 18 + col * 34;
+          const y = 34 + row * 62;
+          ctx.beginPath();
+          ctx.arc(x + 8, y, 8, Math.PI, 0);
+          ctx.lineTo(x + 16, y + 32);
+          ctx.lineTo(x, y + 32);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    });
+    const cathMat = new THREE.MeshStandardMaterial({ color: 0xefc65d, roughness: 0.42, metalness: 0.36 });
+    const cathFrontMat = new THREE.MeshStandardMaterial({ map: cathTex, roughness: 0.45, metalness: 0.3 });
+    const cathBase = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.115, 0.062), [
+      cathMat, cathMat, cathMat, cathMat, cathFrontMat, cathFrontMat,
+    ]);
+    const centerTower = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.095, 0.066), cathMat);
+    centerTower.position.y = 0.092;
+    const spireCenter = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.145, 4), cathMat);
+    spireCenter.position.y = 0.205;
+    spireCenter.rotation.y = Math.PI / 4;
+    const towerL = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.07, 0.056), cathMat);
+    towerL.position.set(-0.082, 0.08, 0);
+    const spireL = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.105, 4), cathMat);
+    spireL.position.set(-0.082, 0.165, 0);
+    spireL.rotation.y = Math.PI / 4;
+    const towerR = towerL.clone();
+    towerR.position.x = 0.082;
     const spireR = spireL.clone();
-    spireR.position.x = 0.075;
-    cathedral.add(cathBase, spireCenter, spireL, spireR);
+    spireR.position.x = 0.082;
+    cathedral.add(cathBase, centerTower, spireCenter, towerL, spireL, towerR, spireR);
     cathedral.position.set(0.02, 0.92, 1.24);
     this.treePivot.add(cathedral);
 
-    // 8. Golden Angel (near top crown, matching reference photo!)
+    // 8. Sculpted Golden Angel (Lathe gown + curved extruded feathered wings + floating halo)
     const angel = new THREE.Group();
-    const angelMat = new THREE.MeshStandardMaterial({ color: 0xefc966, roughness: 0.45, metalness: 0.35 });
-    const aRobe = new THREE.Mesh(new THREE.ConeGeometry(0.052, 0.14, 12), angelMat);
-    const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), angelMat);
-    aHead.position.y = 0.085;
-    const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.036, 0.012), angelMat);
-    wingL.position.set(-0.055, 0.035, -0.01);
-    wingL.rotation.z = 0.35;
-    const wingR = wingL.clone();
-    wingR.position.x = 0.055;
-    wingR.rotation.z = -0.35;
-    angel.add(aRobe, aHead, wingL, wingR);
+    const angelMat = new THREE.MeshStandardMaterial({ color: 0xf1cb68, roughness: 0.38, metalness: 0.42 });
+    const aGown = new THREE.Mesh(
+      new THREE.LatheGeometry(
+        [new THREE.Vector2(0, -0.075), new THREE.Vector2(0.056, -0.075), new THREE.Vector2(0.032, 0.02), new THREE.Vector2(0.018, 0.06)],
+        18,
+      ),
+      angelMat,
+    );
+    const aHead = new THREE.Mesh(new THREE.SphereGeometry(0.028, 14, 14), angelMat);
+    aHead.position.y = 0.084;
+    const aHalo = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.004, 8, 18), this.goldRimMat);
+    aHalo.rotation.x = Math.PI / 2;
+    aHalo.position.y = 0.118;
+    const wingShape = new THREE.Shape();
+    wingShape.moveTo(0, 0);
+    wingShape.quadraticCurveTo(0.055, 0.048, 0.092, 0.018);
+    wingShape.quadraticCurveTo(0.062, -0.018, 0, -0.024);
+    wingShape.closePath();
+    const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.002 });
+    const wingR = new THREE.Mesh(wingGeo, angelMat);
+    wingR.position.set(0.012, 0.04, -0.012);
+    const wingL = wingR.clone();
+    wingL.scale.x = -1;
+    wingL.position.x = -0.012;
+    angel.add(aGown, aHead, aHalo, wingL, wingR);
     angel.position.set(0.0, 2.76, 0.56);
     this.treePivot.add(angel);
 
-    // 9. Teal Knit Christmas Stocking (upper right)
+    // 9. Teal Knit Christmas Stocking (curved extruded stocking + fluffy cream cuff + gold heel)
     const stocking = new THREE.Group();
-    const tealMat = new THREE.MeshStandardMaterial({ color: 0x459296, roughness: 0.85 });
-    const sLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.03, 0.11, 12), tealMat);
-    const sFoot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), tealMat);
-    sFoot.scale.set(1.4, 0.8, 0.9);
-    sFoot.position.set(0.026, -0.055, 0);
-    const sCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.036, 0.026, 12), this.creamPaperMat);
-    sCuff.position.y = 0.06;
-    stocking.add(sLeg, sFoot, sCuff);
+    const sockShape = new THREE.Shape();
+    sockShape.moveTo(-0.028, 0.06);
+    sockShape.lineTo(0.028, 0.06);
+    sockShape.lineTo(0.028, -0.022);
+    sockShape.quadraticCurveTo(0.072, -0.032, 0.072, -0.064);
+    sockShape.quadraticCurveTo(0.072, -0.092, 0.016, -0.092);
+    sockShape.lineTo(-0.028, -0.086);
+    sockShape.closePath();
+    const sockGeo = new THREE.ExtrudeGeometry(sockShape, { depth: 0.028, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.008, bevelSegments: 2 });
+    sockGeo.center();
+    const tealMat = new THREE.MeshStandardMaterial({ color: 0x3f8f94, roughness: 0.86 });
+    const sockMesh = new THREE.Mesh(sockGeo, tealMat);
+    const sCuff = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.028, 0.052), this.creamPaperMat);
+    sCuff.position.set(-0.018, 0.074, 0);
+    stocking.add(sockMesh, sCuff);
     stocking.position.set(0.46, 2.66, 0.36);
     stocking.rotation.y = 0.5;
     this.treePivot.add(stocking);
 
-    // 10. Little Grey Elephant with Crimson Saddle (lower-mid left)
+    // 10. Sculpted Grey Elephant with Curved Trunk, Floppy Ears, 4 Legs & Embroidered Crimson Blanket
     const elephant = new THREE.Group();
-    const greyMat = new THREE.MeshStandardMaterial({ color: 0x9fa3a6, roughness: 0.8 });
-    const eBody = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), greyMat);
-    eBody.scale.set(1.25, 0.92, 0.8);
-    const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 12), greyMat);
-    eHead.position.set(-0.068, 0.015, 0);
-    const eTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.008, 0.07, 8), greyMat);
-    eTrunk.position.set(-0.105, -0.015, 0);
-    eTrunk.rotation.z = 0.45;
+    const greyMat = new THREE.MeshStandardMaterial({ color: 0xa2a7aa, roughness: 0.78 });
+    const eBody = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 14), greyMat);
+    eBody.scale.set(1.25, 0.92, 0.78);
+    const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 14), greyMat);
+    eHead.position.set(-0.068, 0.018, 0);
+    const earL = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), greyMat);
+    earL.scale.set(0.85, 1.15, 0.25);
+    earL.position.set(-0.056, 0.016, 0.036);
+    const earR = earL.clone();
+    earR.position.z = -0.036;
+    const trunkCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.098, 0.014, 0),
+      new THREE.Vector3(-0.122, -0.012, 0),
+      new THREE.Vector3(-0.132, 0.008, 0),
+    ]);
+    const eTrunk = new THREE.Mesh(new THREE.TubeGeometry(trunkCurve, 12, 0.011, 8, false), greyMat);
+    const eLegGeo = new THREE.CylinderGeometry(0.014, 0.015, 0.052, 10);
+    for (const [lx, lz] of [[-0.04, 0.025], [-0.04, -0.025], [0.042, 0.025], [0.042, -0.025]]) {
+      const leg = new THREE.Mesh(eLegGeo, greyMat);
+      leg.position.set(lx, -0.056, lz);
+      elephant.add(leg);
+    }
     const eSaddle = new THREE.Mesh(
-      new THREE.BoxGeometry(0.075, 0.032, 0.11),
-      new THREE.MeshStandardMaterial({ color: 0xd6483e, roughness: 0.78 }),
+      new THREE.CylinderGeometry(0.056, 0.056, 0.068, 16, 1, false, -0.9, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0xd13e38, roughness: 0.76, side: THREE.DoubleSide }),
     );
-    eSaddle.position.y = 0.048;
-    elephant.add(eBody, eHead, eTrunk, eSaddle);
+    eSaddle.rotation.z = Math.PI / 2;
+    eSaddle.position.set(0.004, 0.012, 0);
+    elephant.add(eBody, eHead, earL, earR, eTrunk, eSaddle);
     elephant.position.set(-0.42, 1.38, 1.04);
     elephant.rotation.y = -0.35;
     this.treePivot.add(elephant);
 
-    // 11. White Ice Skate (lower-mid right)
+    // 11. Sculpted White Figure Ice Skate (contoured boot + stanchions + chrome runner blade)
     const skate = new THREE.Group();
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.11, 0.048), this.creamPaperMat);
-    const toe = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), this.creamPaperMat);
-    toe.scale.set(1.3, 0.75, 0.8);
-    toe.position.set(0.04, -0.038, 0);
-    const blade = new THREE.Mesh(
-      new THREE.BoxGeometry(0.13, 0.014, 0.008),
-      new THREE.MeshStandardMaterial({ color: 0xd8dee2, metalness: 0.85, roughness: 0.2 }),
-    );
-    blade.position.set(0.015, -0.068, 0);
-    skate.add(boot, toe, blade);
+    const bootShape = new THREE.Shape();
+    bootShape.moveTo(-0.036, 0.058);
+    bootShape.lineTo(0.016, 0.058);
+    bootShape.lineTo(0.022, -0.012);
+    bootShape.quadraticCurveTo(0.072, -0.024, 0.074, -0.048);
+    bootShape.lineTo(-0.036, -0.048);
+    bootShape.closePath();
+    const bootGeo = new THREE.ExtrudeGeometry(bootShape, { depth: 0.036, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2 });
+    bootGeo.center();
+    const boot = new THREE.Mesh(bootGeo, this.creamPaperMat);
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6ecef, metalness: 0.9, roughness: 0.16 });
+    const bladeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.062, -0.072, 0),
+      new THREE.Vector3(0.068, -0.072, 0),
+      new THREE.Vector3(0.088, -0.056, 0),
+    ]);
+    const blade = new THREE.Mesh(new THREE.TubeGeometry(bladeCurve, 14, 0.0055, 8, false), chromeMat);
+    const st1 = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.026, 8), chromeMat);
+    st1.position.set(-0.024, -0.058, 0);
+    const st2 = st1.clone();
+    st2.position.x = 0.034;
+    skate.add(boot, blade, st1, st2);
     skate.position.set(0.68, 1.42, 0.88);
     skate.rotation.y = 0.55;
     this.treePivot.add(skate);
 
-    // 12. Mini Red Vintage Tram (lower right)
+    // 12. Mini Red Vintage Tram (multi-pane glowing cream windows + brass headlight + roof pantograph)
     const tram = new THREE.Group();
-    const tramBody = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.095, 0.07),
-      new THREE.MeshStandardMaterial({ color: 0xc93532, roughness: 0.62 }),
-    );
-    const tramWin = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.036, 0.074), this.creamPaperMat);
-    tramWin.position.y = 0.012;
+    const tramTex = makeCanvasTex(256, 128, (ctx) => {
+      ctx.fillStyle = '#c93430';
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = '#f2cc6c';
+      ctx.fillRect(0, 74, 256, 8);
+      ctx.fillStyle = '#fff3cf';
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(20 + i * 56, 22, 42, 44);
+      }
+    });
+    const tramSideMat = new THREE.MeshStandardMaterial({ map: tramTex, roughness: 0.52 });
+    const tramRedMat = new THREE.MeshStandardMaterial({ color: 0xc93430, roughness: 0.55 });
+    const tramBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.096, 0.072), [
+      tramRedMat, tramRedMat, tramRedMat, tramRedMat, tramSideMat, tramSideMat,
+    ]);
     const tramRoof = new THREE.Mesh(
-      new THREE.BoxGeometry(0.156, 0.016, 0.074),
-      new THREE.MeshStandardMaterial({ color: 0x3a241b, roughness: 0.8 }),
+      new THREE.CylinderGeometry(0.036, 0.036, 0.162, 12, 1, false, 0, Math.PI),
+      new THREE.MeshStandardMaterial({ color: 0x3b241c, roughness: 0.78 }),
     );
-    tramRoof.position.y = 0.052;
-    tram.add(tramBody, tramWin, tramRoof);
+    tramRoof.rotation.z = Math.PI / 2;
+    tramRoof.rotation.x = -Math.PI / 2;
+    tramRoof.scale.set(1, 1, 0.45);
+    tramRoof.position.y = 0.048;
+    const panto = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.004, 6, 4), this.goldRimMat);
+    panto.position.y = 0.076;
+    tram.add(tramBody, tramRoof, panto);
     tram.position.set(1.06, 1.32, 0.38);
     tram.rotation.y = 1.1;
     this.treePivot.add(tram);
@@ -1320,7 +1558,158 @@ export class SnowGlobeScene {
     ornament.userData.ornamentId = item.id;
     ornament.userData.isOwn = Boolean(item.isOwn);
 
-    if (item.style === 'polaroid' && item.photoUrl) {
+    if (item.style === 'stamp' && item.photoUrl) {
+      // F2 · 复古齿孔邮票相框 (Perforated cotton stamp plaque + crimson postmark)
+      const w = 0.42;
+      const h = 0.48;
+      const depth = 0.022;
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), this.creamPaperMat);
+      frame.userData.ornamentIndex = idx;
+      ornament.add(frame);
+
+      const innerTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(w - 0.036, h - 0.044, depth * 1.06),
+        this.goldRimMat,
+      );
+      innerTrim.userData.ornamentIndex = idx;
+      ornament.add(innerTrim);
+
+      // Tiny postage stamp corner cancel ring
+      const postmark = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.005, 8, 18), this.bowMat);
+      postmark.position.set(w * 0.34, h * 0.35, depth * 0.64);
+      ornament.add(postmark);
+
+      const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.02 });
+      const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, h * 0.76), photoMat);
+      photoPlane.position.set(0, 0.016, depth * 0.58);
+      photoPlane.userData.ornamentIndex = idx;
+      ornament.add(photoPlane);
+
+      this.loadCroppedOrnamentTexture(item.photoUrl, (tex) => {
+        if (this.disposed) { tex.dispose(); return; }
+        photoMat.map = tex;
+        photoMat.needsUpdate = true;
+      });
+
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 8, 16), this.goldRimMat);
+      hook.position.y = h / 2 + 0.024;
+      ornament.add(hook);
+
+      this.pickableOrnaments.push(frame, photoPlane, innerTrim);
+    } else if (item.style === 'fluted' && item.photoUrl) {
+      // F4 · 长虹液态玻璃折射框 (Translucent ribbed crystal glass slab)
+      const w = 0.42;
+      const h = 0.48;
+      const depth = 0.032;
+      const glassFrameMat = new THREE.MeshPhysicalMaterial({
+        color: 0xeef6ff,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.14,
+        metalness: 0.08,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+      });
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), glassFrameMat);
+      slab.userData.ornamentIndex = idx;
+      ornament.add(slab);
+
+      const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.04 });
+      const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.78, h * 0.78), photoMat);
+      photoPlane.position.set(0, 0, depth * 0.54);
+      photoPlane.userData.ornamentIndex = idx;
+      ornament.add(photoPlane);
+
+      this.loadCroppedOrnamentTexture(item.photoUrl, (tex) => {
+        if (this.disposed) { tex.dispose(); return; }
+        photoMat.map = tex;
+        photoMat.needsUpdate = true;
+      });
+
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0xe6eef4, metalness: 0.85, roughness: 0.2 });
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 8, 16), wireMat);
+      hook.position.y = h / 2 + 0.024;
+      ornament.add(hook);
+
+      this.pickableOrnaments.push(slab, photoPlane);
+    } else if (item.style === 'wreath' && item.photoUrl) {
+      // F5 · 手工毛毡刺绣花环框 (Plush pine felt wreath + holly berries + crimson bow)
+      const radius = 0.25;
+      const feltWreathMat = new THREE.MeshStandardMaterial({ color: 0x2b5a3c, roughness: 0.94, metalness: 0.01 });
+      const wreathRing = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.046, 14, 36), feltWreathMat);
+      wreathRing.userData.ornamentIndex = idx;
+      ornament.add(wreathRing);
+
+      const backDisc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.026, 28), feltWreathMat);
+      backDisc.rotation.x = Math.PI / 2;
+      backDisc.position.z = -0.016;
+      backDisc.userData.ornamentIndex = idx;
+      ornament.add(backDisc);
+
+      // 3 crimson holly berries at crown + gold embroidered knots around ring
+      for (let b = -1; b <= 1; b++) {
+        const berry = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 10), this.bowMat);
+        berry.position.set(b * 0.026, radius + 0.012, 0.038);
+        ornament.add(berry);
+      }
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + 0.35;
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8), this.goldRimMat);
+        knot.position.set(Math.cos(a) * radius, Math.sin(a) * radius, 0.042);
+        ornament.add(knot);
+      }
+
+      const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.02 });
+      const photoDisc = new THREE.Mesh(new THREE.CircleGeometry(radius - 0.036, 32), photoMat);
+      photoDisc.position.z = 0.014;
+      photoDisc.userData.ornamentIndex = idx;
+      ornament.add(photoDisc);
+
+      this.loadCroppedOrnamentTexture(item.photoUrl, (tex) => {
+        if (this.disposed) { tex.dispose(); return; }
+        photoMat.map = tex;
+        photoMat.needsUpdate = true;
+      });
+
+      this.pickableOrnaments.push(wreathRing, backDisc, photoDisc);
+    } else if (item.style === 'film' && item.photoUrl) {
+      // F6 · 35mm 复古暗房胶片框 (Matte black film slide + translucent sprocket holes)
+      const w = 0.46;
+      const h = 0.44;
+      const depth = 0.018;
+      const filmMat = new THREE.MeshStandardMaterial({ color: 0x181615, roughness: 0.52, metalness: 0.14 });
+      const slide = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), filmMat);
+      slide.userData.ornamentIndex = idx;
+      ornament.add(slide);
+
+      // Left & right sprocket hole markers
+      const sprocketGeo = new THREE.BoxGeometry(0.026, 0.034, depth * 1.15);
+      for (let s = -2; s <= 2; s++) {
+        const sl = new THREE.Mesh(sprocketGeo, this.creamPaperMat);
+        sl.position.set(-w * 0.43, s * 0.072, 0);
+        const sr = sl.clone();
+        sr.position.x = w * 0.43;
+        ornament.add(sl, sr);
+      }
+
+      const photoMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.36, metalness: 0.02 });
+      const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.68, h * 0.78), photoMat);
+      photoPlane.position.set(0, 0, depth * 0.58);
+      photoPlane.userData.ornamentIndex = idx;
+      ornament.add(photoPlane);
+
+      this.loadCroppedOrnamentTexture(item.photoUrl, (tex) => {
+        if (this.disposed) { tex.dispose(); return; }
+        photoMat.map = tex;
+        photoMat.needsUpdate = true;
+      });
+
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.007, 8, 14), this.goldRimMat);
+      hook.position.y = h / 2 + 0.022;
+      ornament.add(hook);
+
+      this.pickableOrnaments.push(slide, photoPlane);
+    } else if (item.style === 'polaroid' && item.photoUrl) {
       const w = 0.4;
       const h = 0.46;
       const depth = 0.022;
