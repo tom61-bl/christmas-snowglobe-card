@@ -18,6 +18,7 @@ export interface Translations {
   letItSnow: string;
   glassDome: string;
   candlelight: string;
+  fireworks: string;
   globeHint: string;
   salutationPrefix: string;
   recipientPlaceholder: string;
@@ -112,6 +113,7 @@ const EN: Translations = {
   letItSnow: 'Let It Snow',
   glassDome: 'Glass Dome',
   candlelight: 'Candlelight',
+  fireworks: 'Fireworks',
   globeHint: 'Tap gold pedestal to engrave · Drag your ornaments · Tap gifts, tree, hidden snowman & long-press star',
   salutationPrefix: 'To ',
   recipientPlaceholder: '[Recipient Name]',
@@ -212,6 +214,7 @@ const ZH: Translations = {
   letItSnow: '飘落雪花',
   glassDome: '玻璃球罩',
   candlelight: '烛光夜',
+  fireworks: '放烟花',
   globeHint: '轻点金色底座直接刻字 · 拖动自己的挂件自由摆位 · 点礼盒拆签 · 背面藏小雪人 · 长按树顶星许愿',
   salutationPrefix: '致 ',
   recipientPlaceholder: '亲爱的朋友',

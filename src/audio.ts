@@ -113,3 +113,67 @@ export class SingletonAudioController {
     await this.startFromUserGesture();
   }
 }
+
+let sfxCtx: AudioContext | null = null;
+
+/**
+ * Zero-dependency Web Audio API synthesizer for 3D fireworks:
+ * soft launch whoosh + warm low-end bloom + sparkling chime shimmer.
+ */
+export function playFireworkSfx(burstDelayMs = 380): void {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    if (!sfxCtx) sfxCtx = new Ctx();
+    if (sfxCtx.state === 'suspended') void sfxCtx.resume();
+
+    const ctx = sfxCtx;
+    const now = ctx.currentTime;
+
+    // 1. Rising whistle / soft whoosh
+    const launchOsc = ctx.createOscillator();
+    const launchGain = ctx.createGain();
+    launchOsc.type = 'sine';
+    launchOsc.frequency.setValueAtTime(280, now);
+    launchOsc.frequency.exponentialRampToValueAtTime(860, now + burstDelayMs / 1000);
+    launchGain.gain.setValueAtTime(0.0001, now);
+    launchGain.gain.linearRampToValueAtTime(0.032, now + 0.06);
+    launchGain.gain.exponentialRampToValueAtTime(0.0001, now + burstDelayMs / 1000);
+    launchOsc.connect(launchGain);
+    launchGain.connect(ctx.destination);
+    launchOsc.start(now);
+    launchOsc.stop(now + burstDelayMs / 1000 + 0.02);
+
+    // 2. Warm firework bloom + sparkling chimes at apex
+    const tBurst = now + burstDelayMs / 1000;
+    const boomOsc = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boomOsc.type = 'sine';
+    boomOsc.frequency.setValueAtTime(170, tBurst);
+    boomOsc.frequency.exponentialRampToValueAtTime(42, tBurst + 0.28);
+    boomGain.gain.setValueAtTime(0.11, tBurst);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, tBurst + 0.3);
+    boomOsc.connect(boomGain);
+    boomGain.connect(ctx.destination);
+    boomOsc.start(tBurst);
+    boomOsc.stop(tBurst + 0.32);
+
+    const sparkleFreqs = [1568, 1975.5, 2349.3, 2793.8];
+    sparkleFreqs.forEach((freq, i) => {
+      const start = tBurst + 0.03 + i * 0.045;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.032, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.45);
+    });
+  } catch {
+    // Ignore audio context restrictions
+  }
+}

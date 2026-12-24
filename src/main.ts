@@ -1,7 +1,7 @@
 import './styles.css';
 import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
 import { i18n } from './i18n';
-import { SingletonAudioController } from './audio';
+import { SingletonAudioController, playFireworkSfx } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
@@ -61,6 +61,7 @@ function bootstrap(): void {
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
   const btnGlassDome = document.getElementById('btn-glass-dome') as HTMLButtonElement;
   const btnCandlelight = document.getElementById('btn-candlelight') as HTMLButtonElement;
+  const btnFireworks = document.getElementById('btn-fireworks') as HTMLButtonElement;
   const placeBanner = document.getElementById('place-banner')!;
   const btnPlaceDone = document.getElementById('btn-place-done') as HTMLButtonElement;
 
@@ -201,6 +202,7 @@ function bootstrap(): void {
     btnLetItSnow.textContent = t.letItSnow;
     btnGlassDome.textContent = t.glassDome;
     btnCandlelight.textContent = t.candlelight;
+    btnFireworks.textContent = t.fireworks;
     setText('txt-globe-hint', t.globeHint);
 
     setText('txt-merry-christmas', t.merryChristmas);
@@ -530,6 +532,13 @@ function bootstrap(): void {
     document.body.classList.toggle('is-candlelight', next);
     btnCandlelight.setAttribute('aria-pressed', String(next));
     btnCandlelight.classList.toggle('is-active', next);
+  });
+
+  btnFireworks.addEventListener('click', () => {
+    snowGlobe.launchFireworksSalvo();
+    playFireworkSfx(360);
+    window.setTimeout(() => playFireworkSfx(340), 260);
+    window.setTimeout(() => playFireworkSfx(340), 520);
   });
 
   // Mobile Phone "Shake to Snow" Easter Egg (DeviceMotion)

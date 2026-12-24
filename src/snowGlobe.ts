@@ -72,6 +72,22 @@ export class SnowGlobeScene {
   private starRingMesh: THREE.Mesh | null = null;
   private starRingProgress = -1;
   private meteors: { mesh: THREE.Mesh; start: THREE.Vector3; end: THREE.Vector3; progress: number; delay: number }[] = [];
+  private fireworkRockets: {
+    head: THREE.Mesh;
+    start: THREE.Vector3;
+    apex: THREE.Vector3;
+    progress: number;
+    delay: number;
+    colors: [number, number];
+  }[] = [];
+  private fireworkBursts: {
+    points: THREE.Points;
+    velocities: Float32Array;
+    age: number;
+    maxAge: number;
+    flashLight: THREE.PointLight;
+  }[] = [];
+  private fireworkSparkTex: THREE.CanvasTexture | null = null;
   private burstParticles: {
     points: THREE.Points;
     velocities: Float32Array;
@@ -2338,6 +2354,90 @@ export class SnowGlobeScene {
     }
   }
 
+  public launchFireworksSalvo(): void {
+    if (this.reducedMotion) {
+      this.triggerSnowBurst(0.6);
+      return;
+    }
+    const palettes: [number, number][] = [
+      [0xffe699, 0xe84a64],
+      [0x93e2ff, 0xfbe59d],
+      [0x8df0c4, 0xffc773],
+    ];
+    for (let i = 0; i < 3; i++) {
+      const startX = (i - 1) * 1.35 + (Math.random() - 0.5) * 0.45;
+      const start = new THREE.Vector3(startX * 0.65, -0.35, -1.55 - Math.random() * 0.8);
+      const apex = new THREE.Vector3(startX * 1.45, 2.35 + Math.random() * 1.25, -1.75 - Math.random() * 0.9);
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.05, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0 }),
+      );
+      head.visible = false;
+      this.scene.add(head);
+      this.fireworkRockets.push({
+        head,
+        start,
+        apex,
+        progress: 0,
+        delay: i * 0.26,
+        colors: palettes[i % palettes.length],
+      });
+    }
+    this.triggerSnowBurst(0.55);
+  }
+
+  private spawnFireworkBurst(origin: THREE.Vector3, colors: [number, number]): void {
+    if (!this.fireworkSparkTex) {
+      this.fireworkSparkTex = this.createGlowSpriteTexture('#ffffff');
+    }
+    const count = 132;
+    const positions = new Float32Array(count * 3);
+    const velocities = new Float32Array(count * 3);
+    const colArr = new Float32Array(count * 3);
+    const c1 = new THREE.Color(colors[0]);
+    const c2 = new THREE.Color(colors[1]);
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = origin.x;
+      positions[i * 3 + 1] = origin.y;
+      positions[i * 3 + 2] = origin.z;
+
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(2 * Math.random() - 1);
+      const speed = 1.65 + Math.random() * 2.85;
+      velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
+      velocities[i * 3 + 1] = Math.cos(phi) * speed;
+      velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
+
+      const c = i % 2 === 0 ? c1 : c2;
+      colArr[i * 3] = c.r;
+      colArr[i * 3 + 1] = c.g;
+      colArr[i * 3 + 2] = c.b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.24,
+      map: this.fireworkSparkTex,
+      vertexColors: true,
+      transparent: true,
+      opacity: 1,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const points = new THREE.Points(geo, mat);
+    points.renderOrder = 9;
+    this.scene.add(points);
+
+    const flashLight = new THREE.PointLight(colors[0], 3.4, 9.5, 1.4);
+    flashLight.position.copy(origin);
+    this.scene.add(flashLight);
+
+    this.fireworkBursts.push({ points, velocities, age: 0, maxAge: 1.7, flashLight });
+  }
+
   public triggerTreeWobble(impulseZ = 0.14, impulseX = 0.05): void {
     if (this.reducedMotion) return;
     this.wobbleVelZ += impulseZ * 7.4;
@@ -2528,6 +2628,58 @@ export class SnowGlobeScene {
         mat.dispose();
         this.meteors.splice(i, 1);
       }
+    }
+
+    // 3D Fireworks: Stage 1 (Rocket ascent) & Stage 2 (Spherical burst + dynamic dome flash)
+    for (let i = this.fireworkRockets.length - 1; i >= 0; i--) {
+      const r = this.fireworkRockets[i];
+      if (r.delay > 0) {
+        r.delay -= dt;
+        continue;
+      }
+      r.progress += dt * 2.55;
+      const mat = r.head.material as THREE.MeshBasicMaterial;
+      if (r.progress < 1) {
+        r.head.visible = true;
+        const ease = 1 - Math.pow(1 - r.progress, 2);
+        r.head.position.lerpVectors(r.start, r.apex, ease);
+        mat.opacity = 1 - r.progress * 0.25;
+      } else {
+        this.scene.remove(r.head);
+        r.head.geometry.dispose();
+        mat.dispose();
+        this.spawnFireworkBurst(r.apex, r.colors);
+        this.fireworkRockets.splice(i, 1);
+      }
+    }
+
+    for (let i = this.fireworkBursts.length - 1; i >= 0; i--) {
+      const fw = this.fireworkBursts[i];
+      fw.age += dt;
+      if (fw.age >= fw.maxAge) {
+        this.scene.remove(fw.points);
+        fw.points.geometry.dispose();
+        (fw.points.material as THREE.PointsMaterial).dispose();
+        this.scene.remove(fw.flashLight);
+        this.fireworkBursts.splice(i, 1);
+        continue;
+      }
+      const posAttr = fw.points.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+      const count = fw.velocities.length / 3;
+      for (let j = 0; j < count; j++) {
+        const k = j * 3;
+        fw.velocities[k] *= 0.968;
+        fw.velocities[k + 1] = fw.velocities[k + 1] * 0.968 - 2.05 * dt;
+        fw.velocities[k + 2] *= 0.968;
+        arr[k] += fw.velocities[k] * dt;
+        arr[k + 1] += fw.velocities[k + 1] * dt;
+        arr[k + 2] += fw.velocities[k + 2] * dt;
+      }
+      posAttr.needsUpdate = true;
+      const lifeRatio = fw.age / fw.maxAge;
+      (fw.points.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - lifeRatio * lifeRatio);
+      fw.flashLight.intensity = Math.max(0, 3.4 * (1 - Math.min(1, fw.age * 2.4)));
     }
 
     // 3D particle bursts (confetti fountains, snow puffs, golden stardust, snowman hearts)
