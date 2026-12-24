@@ -53,6 +53,7 @@ body.is-candlelight {
     linear-gradient(155deg, #27050f 0%, #170309 55%, #0c0205 100%);
 }
 
+/* Subtle luxury film grain + warm golden light leak (Motion Prompt #118 Film grain + #119 Light leak) */
 .film-grain {
   position: fixed;
   inset: 0;
@@ -60,6 +61,25 @@ body.is-candlelight {
   pointer-events: none;
   opacity: 0.036;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.film-grain::after {
+  content: '';
+  position: absolute;
+  top: -18%;
+  left: -12%;
+  width: 55vw;
+  height: 55vw;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 158, 0.45) 0%, rgba(255, 190, 120, 0) 68%);
+  filter: blur(40px);
+  opacity: 0.65;
+  animation: lightLeakDrift 14s ease-in-out infinite alternate;
+}
+
+@keyframes lightLeakDrift {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.45; }
+  100% { transform: translate(6vw, 4vh) scale(1.12); opacity: 0.78; }
 }
 
 .ambient-sparkles {
@@ -369,9 +389,24 @@ textarea:focus-visible {
 
 .btn-wrapworth-skip[hidden] { display: none; }
 
-/* =========================================================
-   Main Interactive Stage (Cranberry-Burgundy Velvet)
-   ========================================================= */
+/* Staggered entrance reveal (Motion Prompt #002 Stagger + #010 Overshoot) */
+.main-stage.is-visible .floating-header {
+  animation: stageReveal 680ms var(--ease) both;
+}
+
+.main-stage.is-visible .letter-card {
+  animation: letterStaggerIn 860ms 140ms var(--ease) both;
+}
+
+@keyframes stageReveal {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes letterStaggerIn {
+  from { opacity: 0; transform: translateY(22px) rotate(-3.2deg); }
+  to { opacity: 1; transform: translateY(0) rotate(-1.6deg); }
+}
 .main-stage {
   position: relative;
   z-index: 1;
@@ -422,6 +457,8 @@ textarea:focus-visible {
 }
 
 .btn-cta-accent {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   padding: 8px 13px;
@@ -433,8 +470,24 @@ textarea:focus-visible {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 120ms ease;
+  transition: background-color 150ms ease, transform 220ms var(--ease), box-shadow 220ms var(--ease);
 }
+
+/* Champagne Light Sweep on hover (Motion Prompt #022 Light sweep + #081 Hover lift) */
+.btn-cta-accent::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -120%;
+  width: 65%;
+  height: 140%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 250, 232, 0.42) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  transition: left 520ms var(--ease);
+  pointer-events: none;
+}
+
+.btn-cta-accent:hover::after { left: 155%; }
 
 .btn-cta-photo {
   background: var(--wrap-paper);
@@ -442,7 +495,11 @@ textarea:focus-visible {
   border-color: var(--wrap-paper);
 }
 
-.btn-cta-accent:hover { background: rgba(250, 236, 196, 0.28); }
+.btn-cta-accent:hover {
+  background: rgba(250, 236, 196, 0.28);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
+}
 .btn-cta-photo:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
 .btn-cta-accent:active { transform: translateY(1px); }
 

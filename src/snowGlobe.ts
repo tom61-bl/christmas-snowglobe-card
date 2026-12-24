@@ -91,6 +91,10 @@ export class SnowGlobeScene {
   private autoOrbitBeforePlacing = false;
 
   private berryDots: THREE.Mesh[] = [];
+  private swayingOrnaments: { group: THREE.Group; baseRotZ: number; phase: number }[] = [];
+  private causticsMesh: THREE.Mesh | null = null;
+  private causticsMat: THREE.ShaderMaterial | null = null;
+  private introProgress = 0;
   private starGroup: THREE.Group | null = null;
   private starHalo: THREE.Sprite | null = null;
   private starPointLight: THREE.PointLight | null = null;
@@ -397,6 +401,41 @@ export class SnowGlobeScene {
     );
     treeMat.position.y = -0.83;
     this.scene.add(treeMat);
+
+    // Subtle glass caustics ring cast onto the snow floor & golden mat (Motion Prompt #260 Caustics)
+    this.causticsMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = (vUv - 0.5) * 2.0;
+          float r = length(p);
+          if (r > 1.0 || r < 0.35) discard;
+          float angle = atan(p.y, p.x);
+          float wave1 = sin(angle * 7.0 + uTime * 0.9 + r * 6.0);
+          float wave2 = cos(angle * 5.0 - uTime * 0.7 + r * 9.0);
+          float caustic = smoothstep(0.25, 0.95, (wave1 + wave2) * 0.5 + 0.5);
+          float ringMask = smoothstep(0.35, 0.65, r) * smoothstep(1.0, 0.72, r);
+          gl_FragColor = vec4(1.0, 0.92, 0.72, caustic * ringMask * 0.16);
+        }
+      `,
+    });
+    this.causticsMesh = new THREE.Mesh(new THREE.CircleGeometry(1.56, 48), this.causticsMat);
+    this.causticsMesh.rotation.x = -Math.PI / 2;
+    this.causticsMesh.position.y = -0.805;
+    this.causticsMesh.renderOrder = 3;
+    this.scene.add(this.causticsMesh);
   }
 
   public setPedestalText(text: string): void {
@@ -522,6 +561,25 @@ export class SnowGlobeScene {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  private createWoolBumpTexture(): THREE.CanvasTexture {
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 4500; i++) {
+      const v = 90 + Math.floor(Math.random() * 80);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
     return tex;
   }
 
@@ -654,15 +712,20 @@ export class SnowGlobeScene {
 
     const feltTexA = this.createHandPaintedFeltTexture('#2e603d', '#1c3e26');
     const feltTexB = this.createHandPaintedFeltTexture('#346843', '#20452b');
+    const feltBump = this.createWoolBumpTexture();
 
     const feltMatA = new THREE.MeshStandardMaterial({
       map: feltTexA,
-      roughness: 0.92,
+      bumpMap: feltBump,
+      bumpScale: 0.018,
+      roughness: 0.94,
       metalness: 0.01,
     });
     const feltMatB = new THREE.MeshStandardMaterial({
       map: feltTexB,
-      roughness: 0.9,
+      bumpMap: feltBump,
+      bumpScale: 0.018,
+      roughness: 0.92,
       metalness: 0.01,
     });
 
@@ -1373,6 +1436,11 @@ export class SnowGlobeScene {
 
     this.placeOrnamentGroup(ornament, item.slotAngle, item.slotY, item.slotRadius);
     this.ornamentGroupsById.set(item.id, ornament);
+    this.swayingOrnaments.push({
+      group: ornament,
+      baseRotZ: ornament.rotation.z,
+      phase: idx * 1.37,
+    });
 
     if (animatePopIn && !this.reducedMotion) {
       ornament.scale.setScalar(0.01);
@@ -1596,6 +1664,10 @@ export class SnowGlobeScene {
   private setupControls(): void {
     const controls = new OrbitControls(this.camera, this.opts.canvas);
     controls.target.copy(DEFAULT_TARGET);
+    // Start slightly pulled back for a cinematic Dolly-In entrance (Motion Prompt #027)
+    if (!this.reducedMotion) {
+      this.camera.position.set(0, 1.95, 11.4);
+    }
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.enablePan = false;
@@ -1928,6 +2000,25 @@ export class SnowGlobeScene {
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
+
+    // 0. Cinematic Dolly-In entrance (Motion Prompt #027 + #009 Easing)
+    if (!this.reducedMotion && this.introProgress < 1) {
+      this.introProgress = Math.min(1, this.introProgress + dt * 0.72);
+      const ease = 1 - Math.pow(1 - this.introProgress, 3);
+      const startPos = new THREE.Vector3(0, 1.95, 11.4);
+      this.camera.position.lerpVectors(startPos, DEFAULT_CAMERA_POS, ease);
+    }
+
+    if (this.causticsMat) {
+      this.causticsMat.uniforms.uTime.value = elapsed;
+    }
+
+    // Gentle pendulum breeze sway on all hanging photo & wish ornaments
+    if (!this.reducedMotion) {
+      for (const sw of this.swayingOrnaments) {
+        sw.group.rotation.z = sw.baseRotZ + Math.sin(elapsed * 1.45 + sw.phase) * 0.035 + this.wobbleZ * 0.45;
+      }
+    }
 
     if (this.isResettingCamera && this.controls) {
       this.resetProgress = Math.min(1, this.resetProgress + dt * 1.85);
