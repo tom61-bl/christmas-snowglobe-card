@@ -2203,9 +2203,9 @@ export class SnowGlobeScene {
     controls.maxPolarAngle = Math.PI * 0.62;
     controls.rotateSpeed = 0.72;
     controls.zoomSpeed = 0.85;
-    controls.autoRotate = !this.reducedMotion;
+    controls.autoRotate = false;
     controls.autoRotateSpeed = 0.55;
-    this.autoOrbit = controls.autoRotate;
+    this.autoOrbit = false;
     controls.update();
     this.controls = controls;
   }

@@ -1,7 +1,7 @@
 import './styles.css';
 import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
 import { i18n } from './i18n';
-import { SingletonAudioController, playFireworkSfx } from './audio';
+import { SingletonAudioController } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
@@ -55,12 +55,10 @@ function bootstrap(): void {
   const globeCanvas = document.getElementById('globe-canvas') as HTMLCanvasElement;
   const globeLoading = document.getElementById('globe-loading')!;
   const globeFallback = document.getElementById('globe-fallback')!;
-  const btnAutoOrbit = document.getElementById('btn-auto-orbit') as HTMLButtonElement;
   const btnFrontView = document.getElementById('btn-front-view') as HTMLButtonElement;
   const btnLetItSnow = document.getElementById('btn-let-it-snow') as HTMLButtonElement;
   const btnGlassDome = document.getElementById('btn-glass-dome') as HTMLButtonElement;
   const btnCandlelight = document.getElementById('btn-candlelight') as HTMLButtonElement;
-  const btnFireworks = document.getElementById('btn-fireworks') as HTMLButtonElement;
   const placeBanner = document.getElementById('place-banner')!;
   const btnPlaceDone = document.getElementById('btn-place-done') as HTMLButtonElement;
 
@@ -125,11 +123,11 @@ function bootstrap(): void {
 
   const syncTreeMetaUI = () => {
     const t = i18n.t;
-    const recipient =
-      activeTreeMeta.recipient === '[Recipient Name]'
+    const salutation =
+      activeTreeMeta.recipient === '[Recipient Name]' || !activeTreeMeta.recipient.trim()
         ? t.recipientPlaceholder
-        : activeTreeMeta.recipient;
-    setText('txt-salutation', `${t.salutationPrefix}${recipient}，`);
+        : `${t.salutationPrefix}${activeTreeMeta.recipient}，`;
+    setText('txt-salutation', salutation);
     const greeting =
       activeTreeMeta.greeting === 'Merry Christmas'
         ? t.greetingBody
@@ -194,12 +192,10 @@ function bootstrap(): void {
     setText('txt-loading-globe', t.loadingGlobe);
     setText('txt-fallback-title', t.fallbackTitle);
     setText('txt-fallback-body', t.fallbackBody);
-    btnAutoOrbit.textContent = t.autoOrbit;
     btnFrontView.textContent = t.frontView;
     btnLetItSnow.textContent = t.letItSnow;
     btnGlassDome.textContent = t.glassDome;
     btnCandlelight.textContent = t.candlelight;
-    btnFireworks.textContent = t.fireworks;
     setText('txt-globe-hint', t.globeHint);
 
     setText('txt-merry-christmas', t.merryChristmas);
@@ -266,7 +262,7 @@ function bootstrap(): void {
     inputEngravePrefix.focus();
   };
 
-  let fortuneIdx = Math.floor(Math.random() * 5);
+  let fortuneIdx = Math.floor(Math.random() * 10);
 
   const snowGlobe = new SnowGlobeScene({
     canvas: globeCanvas,
@@ -495,19 +491,7 @@ function bootstrap(): void {
     });
   });
 
-  // Globe controls
-  const syncAutoOrbitUI = () => {
-    const active = snowGlobe.getAutoOrbit();
-    btnAutoOrbit.setAttribute('aria-pressed', String(active));
-    btnAutoOrbit.classList.toggle('is-active', active);
-  };
-  syncAutoOrbitUI();
-
-  btnAutoOrbit.addEventListener('click', () => {
-    snowGlobe.setAutoOrbit(!snowGlobe.getAutoOrbit());
-    syncAutoOrbitUI();
-  });
-
+  // Globe controls (auto-orbit & fireworks removed)
   btnFrontView.addEventListener('click', () => snowGlobe.resetFrontView());
   btnLetItSnow.addEventListener('click', () => {
     snowGlobe.triggerTreeWobble(0.11, 0.04);
@@ -527,13 +511,6 @@ function bootstrap(): void {
     document.body.classList.toggle('is-candlelight', next);
     btnCandlelight.setAttribute('aria-pressed', String(next));
     btnCandlelight.classList.toggle('is-active', next);
-  });
-
-  btnFireworks.addEventListener('click', () => {
-    snowGlobe.launchFireworksSalvo();
-    playFireworkSfx(360);
-    window.setTimeout(() => playFireworkSfx(340), 260);
-    window.setTimeout(() => playFireworkSfx(340), 520);
   });
 
   // Subtle Moon Parallax (Motion Prompt #016 Parallax) on desktop pointer move

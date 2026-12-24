@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0e1f" />
-  <title>2027 圣诞快乐 · 手作毛毡圣诞树水晶球</title>
+  <title>来帮我装扮这棵 2027 圣诞树 🎄</title>
   <!-- 国内字体镜像平替（非阻塞加载，离线/弱网直接回退本地宋体/苹方） -->
   <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
   <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
@@ -62,15 +62,15 @@
     <header class="floating-header">
       <div class="top-actions">
         <div class="top-actions-primary">
-          <button id="btn-hang-wish" class="btn-cta-accent" type="button">挂祝福</button>
-          <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">挂照片</button>
+          <button id="btn-hang-wish" class="btn-cta-accent" type="button">挂句祝福</button>
+          <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">贴张合照</button>
         </div>
         <div class="top-actions-meta">
-          <button id="btn-share-tree" class="btn-ghost-gold" type="button">分享此树</button>
-          <button id="btn-new-tree" class="btn-ghost-gold" type="button">建我的树</button>
+          <button id="btn-share-tree" class="btn-ghost-gold" type="button">喊朋友来挂</button>
+          <button id="btn-new-tree" class="btn-ghost-gold" type="button">我也种一棵</button>
           <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false">
             <span class="music-dot" aria-hidden="true"></span>
-            <span id="music-label">音乐 Off</span>
+            <span id="music-label">音乐 · 关</span>
           </button>
         </div>
       </div>
@@ -82,8 +82,8 @@
       <!-- Left / Top: Handcrafted Wavy Felt 3D Tree inside Crystal-Clear Snow Globe -->
       <section class="globe-section" aria-label="Interactive 3D Christmas snow globe">
         <div id="place-banner" class="place-banner" hidden>
-          <span id="txt-place-banner" class="place-banner-text">Tap any branch on the tree to place it</span>
-          <button id="btn-place-done" class="btn-place-done" type="button">Done</button>
+          <span id="txt-place-banner" class="place-banner-text">轻点任意枝头，安放这份心意</span>
+          <button id="btn-place-done" class="btn-place-done" type="button">就挂这儿</button>
         </div>
 
         <div id="globe-shell" class="globe-shell">
@@ -103,13 +103,13 @@
         <!-- Floating Frosted-Glass Live 3D Pedestal Engraving Bar (appears on pedestal tap) -->
         <div id="engrave-bar" class="engrave-bar" hidden>
           <div class="engrave-bar-head">
-            <span id="txt-engrave-title" class="engrave-title">Engrave Gold Pedestal</span>
-            <button id="btn-engrave-close" class="engrave-close" type="button" aria-label="Close engraving bar">×</button>
+            <span id="txt-engrave-title" class="engrave-title">底座落款</span>
+            <button id="btn-engrave-close" class="engrave-close" type="button" aria-label="关闭底座落款">×</button>
           </div>
           <div class="engrave-input-row">
             <input id="input-engrave-prefix" type="text" maxlength="14" placeholder="输入 2027 前的前缀（如 岁安 / TOM）" />
             <span class="engrave-suffix">2027</span>
-            <button id="btn-engrave-save" class="btn-engrave-save" type="button">Save to Tree</button>
+            <button id="btn-engrave-save" class="btn-engrave-save" type="button">刻上底座</button>
           </div>
           <div class="engrave-chips">
             <button type="button" class="engrave-chip" data-engrave-preset="岁安 · ">岁安 ·</button>
@@ -121,14 +121,12 @@
         </div>
 
         <div class="globe-controls" role="toolbar" aria-label="水晶球控制">
-          <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">自动环绕</button>
-          <button id="btn-front-view" class="btn-control" type="button">正面回正</button>
-          <button id="btn-let-it-snow" class="btn-control" type="button">飘落雪花</button>
-          <button id="btn-glass-dome" class="btn-control is-active" type="button" aria-pressed="true">玻璃球罩</button>
+          <button id="btn-front-view" class="btn-control" type="button">回正</button>
+          <button id="btn-let-it-snow" class="btn-control" type="button">落一场雪</button>
+          <button id="btn-glass-dome" class="btn-control is-active" type="button" aria-pressed="true">水晶罩</button>
           <button id="btn-candlelight" class="btn-control" type="button" aria-pressed="false">烛光夜</button>
-          <button id="btn-fireworks" class="btn-control" type="button">放烟花</button>
         </div>
-        <p id="txt-globe-hint" class="globe-hint">Drag to rotate 360° · Tap the tree to shake · Tap the star to sparkle · Tap any ornament</p>
+        <p id="txt-globe-hint" class="globe-hint">轻晃树枝会落雪 · 树干背后与礼盒里藏着小彩蛋</p>
       </section>
 
       <!-- Right / Bottom: Selectable Luxury Stationery Letter (L2 Xuan / L3 Botanical / L5 Lace) -->
@@ -193,9 +191,9 @@
               </div>
             </div>
 
-            <p id="txt-salutation" class="letter-salutation">致 亲爱的朋友，</p>
-            <h2 id="txt-merry-christmas" class="letter-heading">圣诞快乐！</h2>
-            <p id="txt-greeting-body" class="letter-body">Merry Christmas · 愿你平安喜乐，事事如意。</p>
+            <p id="txt-salutation" class="letter-salutation">见字如晤，</p>
+            <h2 id="txt-merry-christmas" class="letter-heading">岁末安康，圣诞快乐</h2>
+            <p id="txt-greeting-body" class="letter-body">凛冬散尽，星河长明。愿 2027 的每一天，都有微光与好事如约而至。</p>
 
             <div class="letter-divider" aria-hidden="true">
               <span></span><i>✦</i><span></span>
@@ -203,10 +201,10 @@
 
             <div class="photo-shortcuts-block">
               <div class="shortcuts-head">
-                <p id="txt-on-this-tree" class="shortcuts-label">On This Tree</p>
+                <p id="txt-on-this-tree" class="shortcuts-label">枝头来信</p>
                 <div class="shortcuts-inline-actions">
-                  <button id="btn-letter-wish" class="btn-inline-link" type="button">+ Wish</button>
-                  <button id="btn-letter-picture" class="btn-inline-link" type="button">+ Picture</button>
+                  <button id="btn-letter-wish" class="btn-inline-link" type="button">挂句祝福</button>
+                  <button id="btn-letter-picture" class="btn-inline-link" type="button">贴张合照</button>
                 </div>
               </div>
               <div id="photo-shortcuts" class="photo-shortcuts" role="list" aria-label="Keepsake ornaments on this tree"></div>
