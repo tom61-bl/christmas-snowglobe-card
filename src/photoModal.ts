@@ -210,14 +210,14 @@ export class PhotoFlipModal {
     const frameStyle = item.style === 'note' ? 'stamp' : item.style;
     this.flipCardEl.dataset.frame = frameStyle;
     const archivalCopy: Record<string, [string, string]> = {
-      stamp: ['NORTH POLE POST', '26¢ · DEC 2026'],
-      fluted: ['CRYSTAL EDITION', 'DEC 25 · 2026'],
-      wreath: ['HANDCRAFTED FELT', 'WINTER · 2026'],
-      film: ['KODAK PORTRA 400', '25A · DEC 2026'],
-      polaroid: ['WINTER KEEPSAKE', 'DEC 25 · 2026'],
-      medallion: ['GILDED LOCKET', '2026'],
+      stamp: ['NORTH POLE POST', '27¢ · DEC 2027'],
+      fluted: ['CRYSTAL EDITION', 'DEC 25 · 2027'],
+      wreath: ['HANDCRAFTED FELT', 'WINTER · 2027'],
+      film: ['KODAK PORTRA 400', '25A · DEC 2027'],
+      polaroid: ['WINTER KEEPSAKE', 'DEC 25 · 2027'],
+      medallion: ['GILDED LOCKET', '2027'],
     };
-    const [leftMeta, rightMeta] = archivalCopy[frameStyle] ?? ['KEEPSAKE ARCHIVE', '2026'];
+    const [leftMeta, rightMeta] = archivalCopy[frameStyle] ?? ['KEEPSAKE ARCHIVE', '2027'];
     this.frameMetaLeft.textContent = leftMeta;
     this.frameMetaRight.textContent = rightMeta;
     this.frameMetaBar.hidden = frameStyle === 'film' || frameStyle === 'wreath';

@@ -79,7 +79,7 @@ export async function createNewTree(input: {
     slug,
     recipient: input.recipient.trim() || '[Recipient Name]',
     greeting: input.greeting.trim() || 'Merry Christmas',
-    pedestal_text: input.pedestal_text.trim() || '2026',
+    pedestal_text: input.pedestal_text.trim() || '2027',
   };
   const sb = getClient();
   if (sb) {

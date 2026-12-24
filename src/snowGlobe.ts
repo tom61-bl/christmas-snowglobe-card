@@ -482,7 +482,7 @@ export class SnowGlobeScene {
     ctx.lineWidth = 3;
     ctx.strokeRect(12, 12, 616, 104);
 
-    const display = `✦  ${label.trim() || '2026'}  ✦`;
+    const display = `✦  ${label.trim() || '2027'}  ✦`;
     let fontSize = 42;
     ctx.fillStyle = '#33200c';
     ctx.textAlign = 'center';
