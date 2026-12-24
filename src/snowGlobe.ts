@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { OrnamentDisplayItem } from './config';
+import { loadCachedImage } from './imageCache';
 
 export type EasterEggKind = 'tree-shake' | 'star-sparkle' | 'star-wish' | 'globe-shake' | 'gift-fortune' | 'snowman-found';
 
@@ -71,26 +72,18 @@ export class SnowGlobeScene {
   private starSpinProgress = -1;
   private starRingMesh: THREE.Mesh | null = null;
   private starRingProgress = -1;
+  private starChargeRing: THREE.Mesh | null = null;
+  private starChargeStart = -1;
+  private frontGifts: { group: THREE.Group; baseRotZ: number; glowMat: THREE.MeshBasicMaterial }[] = [];
+  private nextGiftWiggleAt = 3.5;
+  private activeGiftWiggle: { idx: number; progress: number } | null = null;
   private meteors: { mesh: THREE.Mesh; start: THREE.Vector3; end: THREE.Vector3; progress: number; delay: number }[] = [];
-  private fireworkRockets: {
-    head: THREE.Mesh;
-    start: THREE.Vector3;
-    apex: THREE.Vector3;
-    progress: number;
-    delay: number;
-    colors: [number, number];
-  }[] = [];
-  private fireworkBursts: {
-    points: THREE.Points;
-    velocities: Float32Array;
-    age: number;
-    maxAge: number;
-    flashLight: THREE.PointLight;
-  }[] = [];
-  private fireworkSparkTex: THREE.CanvasTexture | null = null;
   private envelopeFrontTex: THREE.CanvasTexture | null = null;
   private envelopeBackTex: THREE.CanvasTexture | null = null;
   private spiralRibbon: THREE.Points | null = null;
+  private readonly introStartPos = new THREE.Vector3(0, 1.95, 11.4);
+  private readonly tempWorldPos = new THREE.Vector3();
+  private isTabHidden = false;
   private burstParticles: {
     points: THREE.Points;
     velocities: Float32Array;
@@ -167,7 +160,8 @@ export class SnowGlobeScene {
         alpha: true,
         powerPreference: 'high-performance',
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isMobile = window.innerWidth < 768;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.75 : 2));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -233,8 +227,16 @@ export class SnowGlobeScene {
     }
 
     this.opts.onReady();
+    document.addEventListener('visibilitychange', this.handleVisibilityChange);
     this.animate();
   }
+
+  private handleVisibilityChange = (): void => {
+    this.isTabHidden = document.visibilityState === 'hidden';
+    if (!this.isTabHidden) {
+      this.clock.getDelta();
+    }
+  };
 
   private setupLights(): void {
     this.hemiLight = new THREE.HemisphereLight(0xfff6e8, 0x3b1521, 1.12);
@@ -271,6 +273,22 @@ export class SnowGlobeScene {
     this.starRingMesh.position.set(0, 2.9, 0);
     this.starRingMesh.visible = false;
     this.scene.add(this.starRingMesh);
+
+    // Golden charge ring displayed while long-pressing the top star (0 -> 800ms)
+    this.starChargeRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.27, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xffeb9e,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.starChargeRing.position.set(0, 2.9, 0);
+    this.starChargeRing.visible = false;
+    this.scene.add(this.starChargeRing);
   }
 
   private spawnBurstParticles(
@@ -1600,6 +1618,22 @@ export class SnowGlobeScene {
 
       boxMesh.userData.lidPivot = lidPivot;
       group.add(lidPivot);
+
+      // Subtle golden light seam peeking under front gift lids for interactive affordance
+      if (g.pos[2] > 0) {
+        const glowMat = new THREE.MeshBasicMaterial({
+          color: 0xffe494,
+          transparent: true,
+          opacity: 0,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.022, d + 0.04), glowMat);
+        seam.position.y = h / 2 - 0.012;
+        group.add(seam);
+        this.frontGifts.push({ group, baseRotZ: 0, glowMat });
+      }
+
       group.position.set(g.pos[0], g.pos[1], g.pos[2]);
       group.rotation.y = g.rotY;
       this.scene.add(group);
@@ -1991,31 +2025,32 @@ export class SnowGlobeScene {
   }
 
   private loadCroppedOrnamentTexture(src: string, onLoad: (tex: THREE.CanvasTexture) => void): void {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.decoding = 'async';
-    img.onload = () => {
-      const size = 512;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = '#fcf8ee';
-      ctx.fillRect(0, 0, size, size);
+    void loadCachedImage(src)
+      .then((img) => {
+        if (this.disposed) return;
+        const size = 512;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#fcf8ee';
+        ctx.fillRect(0, 0, size, size);
 
-      const nw = img.naturalWidth || size;
-      const nh = img.naturalHeight || size;
-      const side = Math.min(nw, nh);
-      const sx = (nw - side) * 0.5;
-      const sy = (nh - side) * 0.42;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+        const nw = img.naturalWidth || size;
+        const nh = img.naturalHeight || size;
+        const side = Math.min(nw, nh);
+        const sx = (nw - side) * 0.5;
+        const sy = (nh - side) * 0.42;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      onLoad(tex);
-    };
-    img.src = src;
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        onLoad(tex);
+      })
+      .catch(() => {
+        // Ignore broken image
+      });
   }
 
   private buildCinematicSnow(): void {
@@ -2144,12 +2179,14 @@ export class SnowGlobeScene {
     glassShell.renderOrder = 10;
     this.glassGroup.add(glassShell);
 
+    // Dual-layer hand-blown crystal Fresnel rim + lunar specular highlight
     const rimMat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: {
-        uColor: { value: new THREE.Color(0xfff0d4) },
+        uWarmColor: { value: new THREE.Color(0xfff1cf) },
+        uMoonColor: { value: new THREE.Color(0xc8e0ff) },
       },
       vertexShader: `
         varying vec3 vNormal;
@@ -2162,13 +2199,25 @@ export class SnowGlobeScene {
         }
       `,
       fragmentShader: `
-        uniform vec3 uColor;
+        uniform vec3 uWarmColor;
+        uniform vec3 uMoonColor;
         varying vec3 vNormal;
         varying vec3 vViewDir;
         void main() {
-          float ndotv = clamp(dot(normalize(vNormal), normalize(vViewDir)), 0.0, 1.0);
-          float rim = pow(1.0 - ndotv, 4.0);
-          gl_FragColor = vec4(uColor, rim * 0.40);
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(vViewDir);
+          float ndotv = clamp(dot(N, V), 0.0, 1.0);
+          float rim = pow(1.0 - ndotv, 3.6);
+          // Cool lunar rim on top-left, warm champagne highlight on top-right
+          vec3 moonDir = normalize(vec3(-0.68, 0.62, 0.42));
+          vec3 warmDir = normalize(vec3(0.58, 0.72, 0.44));
+          float moonSpec = pow(max(dot(reflect(-moonDir, N), V), 0.0), 26.0);
+          float warmSpec = pow(max(dot(reflect(-warmDir, N), V), 0.0), 34.0);
+          float leftMask = smoothstep(0.2, -0.7, N.x);
+          vec3 rimCol = mix(uWarmColor, uMoonColor, leftMask * 0.65);
+          vec3 col = rimCol * (rim * 0.46) + uMoonColor * (moonSpec * 0.34) + uWarmColor * (warmSpec * 0.42);
+          float alpha = clamp(rim * 0.48 + moonSpec * 0.34 + warmSpec * 0.42, 0.0, 0.72);
+          gl_FragColor = vec4(col, alpha);
         }
       `,
     });
@@ -2263,16 +2312,18 @@ export class SnowGlobeScene {
           }
         } else if (this.starHitMesh && this.raycaster.intersectObject(this.starHitMesh, false).length > 0) {
           this.starHoldTriggered = false;
+          this.starChargeStart = performance.now();
           window.clearTimeout(this.starHoldTimer);
           this.starHoldTimer = window.setTimeout(() => {
             this.starHoldTriggered = true;
+            this.starChargeStart = -1;
+            if (this.starChargeRing) this.starChargeRing.visible = false;
             this.starWaveTime = this.clock.elapsedTime;
             this.starSpinProgress = 0;
             this.starRingProgress = 0;
             this.launchMeteorShower();
-            const starWorld = new THREE.Vector3();
-            this.starGroup?.getWorldPosition(starWorld);
-            this.spawnBurstParticles(starWorld, [0xfff2b2, 0xf5cc62, 0xffffff], 58, 0.65, 1.5, 0.075);
+            this.starGroup?.getWorldPosition(this.tempWorldPos);
+            this.spawnBurstParticles(this.tempWorldPos, [0xfff2b2, 0xf5cc62, 0xffffff], 58, 0.65, 1.5, 0.075);
             this.triggerSnowBurst(0.75);
             this.opts.onEasterEgg('star-wish');
           }, 800);
@@ -2310,6 +2361,8 @@ export class SnowGlobeScene {
 
     el.addEventListener('pointerup', (e) => {
       window.clearTimeout(this.starHoldTimer);
+      this.starChargeStart = -1;
+      if (this.starChargeRing) this.starChargeRing.visible = false;
       if (e.pointerId !== this.pointerDownId) return;
       const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
       const wasMulti = this.isMultiTouch;
@@ -2338,6 +2391,8 @@ export class SnowGlobeScene {
 
     el.addEventListener('pointercancel', () => {
       window.clearTimeout(this.starHoldTimer);
+      this.starChargeStart = -1;
+      if (this.starChargeRing) this.starChargeRing.visible = false;
       this.pointerDownId = null;
       this.isMultiTouch = false;
       this.starHoldTriggered = false;
@@ -2475,90 +2530,6 @@ export class SnowGlobeScene {
     }
   }
 
-  public launchFireworksSalvo(): void {
-    if (this.reducedMotion) {
-      this.triggerSnowBurst(0.6);
-      return;
-    }
-    const palettes: [number, number][] = [
-      [0xffe699, 0xe84a64],
-      [0x93e2ff, 0xfbe59d],
-      [0x8df0c4, 0xffc773],
-    ];
-    for (let i = 0; i < 3; i++) {
-      const startX = (i - 1) * 1.35 + (Math.random() - 0.5) * 0.45;
-      const start = new THREE.Vector3(startX * 0.65, -0.35, -1.55 - Math.random() * 0.8);
-      const apex = new THREE.Vector3(startX * 1.45, 2.35 + Math.random() * 1.25, -1.75 - Math.random() * 0.9);
-      const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.05, 8, 8),
-        new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0 }),
-      );
-      head.visible = false;
-      this.scene.add(head);
-      this.fireworkRockets.push({
-        head,
-        start,
-        apex,
-        progress: 0,
-        delay: i * 0.26,
-        colors: palettes[i % palettes.length],
-      });
-    }
-    this.triggerSnowBurst(0.55);
-  }
-
-  private spawnFireworkBurst(origin: THREE.Vector3, colors: [number, number]): void {
-    if (!this.fireworkSparkTex) {
-      this.fireworkSparkTex = this.createGlowSpriteTexture('#ffffff');
-    }
-    const count = 132;
-    const positions = new Float32Array(count * 3);
-    const velocities = new Float32Array(count * 3);
-    const colArr = new Float32Array(count * 3);
-    const c1 = new THREE.Color(colors[0]);
-    const c2 = new THREE.Color(colors[1]);
-
-    for (let i = 0; i < count; i++) {
-      positions[i * 3] = origin.x;
-      positions[i * 3 + 1] = origin.y;
-      positions[i * 3 + 2] = origin.z;
-
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      const speed = 1.65 + Math.random() * 2.85;
-      velocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
-      velocities[i * 3 + 1] = Math.cos(phi) * speed;
-      velocities[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * speed;
-
-      const c = i % 2 === 0 ? c1 : c2;
-      colArr[i * 3] = c.r;
-      colArr[i * 3 + 1] = c.g;
-      colArr[i * 3 + 2] = c.b;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
-    const mat = new THREE.PointsMaterial({
-      size: 0.24,
-      map: this.fireworkSparkTex,
-      vertexColors: true,
-      transparent: true,
-      opacity: 1,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const points = new THREE.Points(geo, mat);
-    points.renderOrder = 9;
-    this.scene.add(points);
-
-    const flashLight = new THREE.PointLight(colors[0], 3.4, 9.5, 1.4);
-    flashLight.position.copy(origin);
-    this.scene.add(flashLight);
-
-    this.fireworkBursts.push({ points, velocities, age: 0, maxAge: 1.7, flashLight });
-  }
-
   public triggerTreeWobble(impulseZ = 0.14, impulseX = 0.05): void {
     if (this.reducedMotion) return;
     this.wobbleVelZ += impulseZ * 7.4;
@@ -2607,16 +2578,16 @@ export class SnowGlobeScene {
   private animate = (): void => {
     if (this.disposed || !this.renderer) return;
     this.animFrameId = requestAnimationFrame(this.animate);
+    if (this.isTabHidden) return;
 
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.elapsedTime;
 
-    // 0. Cinematic Dolly-In entrance (Motion Prompt #027 + #009 Easing)
+    // 0. Cinematic Dolly-In entrance (zero per-frame allocations)
     if (!this.reducedMotion && this.introProgress < 1) {
       this.introProgress = Math.min(1, this.introProgress + dt * 0.72);
       const ease = 1 - Math.pow(1 - this.introProgress, 3);
-      const startPos = new THREE.Vector3(0, 1.95, 11.4);
-      this.camera.position.lerpVectors(startPos, DEFAULT_CAMERA_POS, ease);
+      this.camera.position.lerpVectors(this.introStartPos, DEFAULT_CAMERA_POS, ease);
     }
 
     if (this.causticsMat) {
@@ -2756,56 +2727,38 @@ export class SnowGlobeScene {
       }
     }
 
-    // 3D Fireworks: Stage 1 (Rocket ascent) & Stage 2 (Spherical burst + dynamic dome flash)
-    for (let i = this.fireworkRockets.length - 1; i >= 0; i--) {
-      const r = this.fireworkRockets[i];
-      if (r.delay > 0) {
-        r.delay -= dt;
-        continue;
+    // Periodic Gift Box Affordance: every ~6s, 1 front gift gently wiggles + lid seam glows gold
+    if (!this.reducedMotion && this.frontGifts.length > 0) {
+      if (!this.activeGiftWiggle && elapsed >= this.nextGiftWiggleAt) {
+        this.activeGiftWiggle = {
+          idx: Math.floor(Math.random() * this.frontGifts.length),
+          progress: 0,
+        };
       }
-      r.progress += dt * 2.55;
-      const mat = r.head.material as THREE.MeshBasicMaterial;
-      if (r.progress < 1) {
-        r.head.visible = true;
-        const ease = 1 - Math.pow(1 - r.progress, 2);
-        r.head.position.lerpVectors(r.start, r.apex, ease);
-        mat.opacity = 1 - r.progress * 0.25;
-      } else {
-        this.scene.remove(r.head);
-        r.head.geometry.dispose();
-        mat.dispose();
-        this.spawnFireworkBurst(r.apex, r.colors);
-        this.fireworkRockets.splice(i, 1);
+      if (this.activeGiftWiggle) {
+        const g = this.frontGifts[this.activeGiftWiggle.idx];
+        this.activeGiftWiggle.progress += dt * 0.9;
+        const p = this.activeGiftWiggle.progress;
+        if (p < 1) {
+          g.group.rotation.z = g.baseRotZ + Math.sin(p * Math.PI * 4) * 0.055 * (1 - p);
+          g.glowMat.opacity = Math.sin(p * Math.PI) * 0.75;
+        } else {
+          g.group.rotation.z = g.baseRotZ;
+          g.glowMat.opacity = 0;
+          this.activeGiftWiggle = null;
+          this.nextGiftWiggleAt = elapsed + 5.5 + Math.random() * 1.5;
+        }
       }
     }
 
-    for (let i = this.fireworkBursts.length - 1; i >= 0; i--) {
-      const fw = this.fireworkBursts[i];
-      fw.age += dt;
-      if (fw.age >= fw.maxAge) {
-        this.scene.remove(fw.points);
-        fw.points.geometry.dispose();
-        (fw.points.material as THREE.PointsMaterial).dispose();
-        this.scene.remove(fw.flashLight);
-        this.fireworkBursts.splice(i, 1);
-        continue;
-      }
-      const posAttr = fw.points.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const arr = posAttr.array as Float32Array;
-      const count = fw.velocities.length / 3;
-      for (let j = 0; j < count; j++) {
-        const k = j * 3;
-        fw.velocities[k] *= 0.968;
-        fw.velocities[k + 1] = fw.velocities[k + 1] * 0.968 - 2.05 * dt;
-        fw.velocities[k + 2] *= 0.968;
-        arr[k] += fw.velocities[k] * dt;
-        arr[k + 1] += fw.velocities[k + 1] * dt;
-        arr[k + 2] += fw.velocities[k + 2] * dt;
-      }
-      posAttr.needsUpdate = true;
-      const lifeRatio = fw.age / fw.maxAge;
-      (fw.points.material as THREE.PointsMaterial).opacity = Math.max(0, 1 - lifeRatio * lifeRatio);
-      fw.flashLight.intensity = Math.max(0, 3.4 * (1 - Math.min(1, fw.age * 2.4)));
+    // Star Long-Press Charging Ring (0 -> 800ms)
+    if (this.starChargeRing && this.starChargeStart > 0) {
+      const p = Math.min(1, (performance.now() - this.starChargeStart) / 800);
+      this.starChargeRing.visible = true;
+      this.starChargeRing.lookAt(this.camera.position);
+      const scale = 2.4 - p * 1.55;
+      this.starChargeRing.scale.set(scale, scale, 1);
+      (this.starChargeRing.material as THREE.MeshBasicMaterial).opacity = 0.2 + p * 0.78;
     }
 
     // 3D particle bursts (confetti fountains, snow puffs, golden stardust, snowman hearts)
@@ -2915,6 +2868,7 @@ export class SnowGlobeScene {
 
   public dispose(): void {
     this.disposed = true;
+    document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     cancelAnimationFrame(this.animFrameId);
     this.resizeObserver?.disconnect();
     this.controls?.dispose();

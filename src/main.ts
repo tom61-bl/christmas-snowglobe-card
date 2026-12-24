@@ -1,7 +1,7 @@
 import './styles.css';
 import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
 import { i18n } from './i18n';
-import { SingletonAudioController } from './audio';
+import { SingletonAudioController, playChimeSfx, triggerHaptic } from './audio';
 import { PhotoFlipModal } from './photoModal';
 import { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
@@ -157,6 +157,7 @@ function bootstrap(): void {
 
       const ring = document.createElement('span');
       ring.className = 'thumb-ring';
+      ring.dataset.thumbStyle = item.photoUrl ? item.style : 'note';
 
       if (item.photoUrl) {
         const img = document.createElement('img');
@@ -167,7 +168,7 @@ function bootstrap(): void {
       } else {
         const noteGlyph = document.createElement('span');
         noteGlyph.className = 'thumb-note-glyph';
-        noteGlyph.textContent = '✉';
+        noteGlyph.textContent = '✦';
         ring.appendChild(noteGlyph);
       }
 
@@ -185,17 +186,21 @@ function bootstrap(): void {
     document.title = t.pageTitle;
     btnHangWish.textContent = t.hangWish;
     btnHangPicture.textContent = t.hangPicture;
-    btnShareTree.textContent = t.shareTree;
+    setText('share-label', t.shareTree);
     btnNewTree.textContent = t.myOwnTree;
     musicLabel.textContent = isAudioPlaying ? t.musicOn : t.musicOff;
 
     setText('txt-loading-globe', t.loadingGlobe);
     setText('txt-fallback-title', t.fallbackTitle);
     setText('txt-fallback-body', t.fallbackBody);
-    btnFrontView.textContent = t.frontView;
-    btnLetItSnow.textContent = t.letItSnow;
-    btnGlassDome.textContent = t.glassDome;
-    btnCandlelight.textContent = t.candlelight;
+    const setDockLabel = (btn: HTMLButtonElement, text: string) => {
+      const span = btn.querySelector('.dock-label');
+      if (span) span.textContent = text;
+    };
+    setDockLabel(btnFrontView, t.frontView);
+    setDockLabel(btnLetItSnow, t.letItSnow);
+    setDockLabel(btnGlassDome, t.glassDome);
+    setDockLabel(btnCandlelight, t.candlelight);
     setText('txt-globe-hint', t.globeHint);
 
     setText('txt-merry-christmas', t.merryChristmas);
@@ -276,18 +281,26 @@ function bootstrap(): void {
         target.slotY = slotY;
         target.slotRadius = slotRadius;
       }
+      playChimeSfx('hang');
+      triggerHaptic(15);
       void updateOrnamentPosition(id, slotAngle, slotY, slotRadius);
       showToast(i18n.t.toastMovedSuccess, 2200);
     },
     onTapPedestal: () => openEngraveBar(),
     onEasterEgg: (kind) => {
-      // Pure 3D physical animations & particle bursts handle visual feedback without noisy text toasts;
-      // only show a brief fortune line when opening a gift box blind-box!
+      triggerHaptic(15);
       if (kind === 'gift-fortune') {
+        playChimeSfx('gift');
         const list = i18n.t.giftFortunes;
         const msg = list[fortuneIdx % list.length];
         fortuneIdx++;
-        showToast(msg, 3400);
+        showToast(msg, 3800);
+      } else if (kind === 'star-sparkle' || kind === 'star-wish') {
+        playChimeSfx('star');
+      } else if (kind === 'tree-shake' || kind === 'globe-shake') {
+        playChimeSfx('tree');
+      } else if (kind === 'snowman-found') {
+        playChimeSfx('snowman');
       }
     },
     onReady: () => {
@@ -423,6 +436,8 @@ function bootstrap(): void {
     getTreeSlug: () => treeSlug,
     getOrnamentCount: () => ornaments.length,
     onOrnamentCreated: (record) => {
+      playChimeSfx('hang');
+      triggerHaptic(15);
       appendOrnament(record, false, true);
       enterPlacementMode(record.id);
     },

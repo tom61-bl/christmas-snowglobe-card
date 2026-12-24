@@ -116,13 +116,30 @@ export class SingletonAudioController {
 
 let sfxCtx: AudioContext | null = null;
 
+export type ChimeKind = 'gift' | 'star' | 'hang' | 'tree' | 'snowman';
+
 /**
- * Zero-dependency Web Audio API synthesizer for 3D fireworks:
- * soft launch whoosh + warm low-end bloom + sparkling chime shimmer.
+ * Subtle tactile vibration feedback on supported mobile devices (15ms).
  */
-export function playFireworkSfx(burstDelayMs = 380): void {
+export function triggerHaptic(ms = 15): void {
   try {
-    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Ignore unsupported platforms
+  }
+}
+
+/**
+ * Zero-dependency Web Audio music-box / wind-chime harmonic overtone.
+ * Delicate pentatonic notes that enrich easter-egg interactions without clashing with BGM.
+ */
+export function playChimeSfx(kind: ChimeKind): void {
+  try {
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctx) return;
     if (!sfxCtx) sfxCtx = new Ctx();
     if (sfxCtx.state === 'suspended') void sfxCtx.resume();
@@ -130,48 +147,44 @@ export function playFireworkSfx(burstDelayMs = 380): void {
     const ctx = sfxCtx;
     const now = ctx.currentTime;
 
-    // 1. Rising whistle / soft whoosh
-    const launchOsc = ctx.createOscillator();
-    const launchGain = ctx.createGain();
-    launchOsc.type = 'sine';
-    launchOsc.frequency.setValueAtTime(280, now);
-    launchOsc.frequency.exponentialRampToValueAtTime(860, now + burstDelayMs / 1000);
-    launchGain.gain.setValueAtTime(0.0001, now);
-    launchGain.gain.linearRampToValueAtTime(0.032, now + 0.06);
-    launchGain.gain.exponentialRampToValueAtTime(0.0001, now + burstDelayMs / 1000);
-    launchOsc.connect(launchGain);
-    launchGain.connect(ctx.destination);
-    launchOsc.start(now);
-    launchOsc.stop(now + burstDelayMs / 1000 + 0.02);
+    const noteSets: Record<ChimeKind, number[]> = {
+      gift: [1046.5, 1318.5, 1568.0], // C6 - E6 - G6 warm music box arpeggio
+      star: [1318.5, 1568.0, 2093.0], // E6 - G6 - C7 celestial chime
+      hang: [880.0, 1174.66], // A5 - D6 gentle hang clink
+      tree: [1568.0, 1975.5], // G6 - B6 soft snow chime
+      snowman: [1174.66, 1396.9, 1760.0], // D6 - F6 - A6 playful chime
+    };
 
-    // 2. Warm firework bloom + sparkling chimes at apex
-    const tBurst = now + burstDelayMs / 1000;
-    const boomOsc = ctx.createOscillator();
-    const boomGain = ctx.createGain();
-    boomOsc.type = 'sine';
-    boomOsc.frequency.setValueAtTime(170, tBurst);
-    boomOsc.frequency.exponentialRampToValueAtTime(42, tBurst + 0.28);
-    boomGain.gain.setValueAtTime(0.11, tBurst);
-    boomGain.gain.exponentialRampToValueAtTime(0.0001, tBurst + 0.3);
-    boomOsc.connect(boomGain);
-    boomGain.connect(ctx.destination);
-    boomOsc.start(tBurst);
-    boomOsc.stop(tBurst + 0.32);
-
-    const sparkleFreqs = [1568, 1975.5, 2349.3, 2793.8];
-    sparkleFreqs.forEach((freq, i) => {
-      const start = tBurst + 0.03 + i * 0.045;
+    const notes = noteSets[kind];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.055;
       const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'triangle';
+      const oGain = ctx.createGain();
+
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
+      overtone.type = 'triangle';
+      overtone.frequency.setValueAtTime(freq * 2.0, start);
+
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.032, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+      gain.gain.exponentialRampToValueAtTime(0.036, start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.52);
+
+      oGain.gain.setValueAtTime(0.0001, start);
+      oGain.gain.exponentialRampToValueAtTime(0.01, start + 0.01);
+      oGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.24);
+
       osc.connect(gain);
+      overtone.connect(oGain);
       gain.connect(ctx.destination);
+      oGain.connect(ctx.destination);
+
       osc.start(start);
-      osc.stop(start + 0.45);
+      overtone.start(start);
+      osc.stop(start + 0.56);
+      overtone.stop(start + 0.28);
     });
   } catch {
     // Ignore audio context restrictions

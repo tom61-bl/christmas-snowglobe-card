@@ -13,5 +13,16 @@ export default defineConfig({
     cssCodeSplit: !isSingleFile,
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: isSingleFile
+      ? undefined
+      : {
+          output: {
+            manualChunks(id) {
+              if (id.includes('node_modules/three')) return 'vendor-three';
+              if (id.includes('node_modules/@supabase')) return 'vendor-supabase';
+              return undefined;
+            },
+          },
+        },
   },
 });
