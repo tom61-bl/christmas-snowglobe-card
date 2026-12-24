@@ -88,6 +88,9 @@ export class SnowGlobeScene {
     flashLight: THREE.PointLight;
   }[] = [];
   private fireworkSparkTex: THREE.CanvasTexture | null = null;
+  private envelopeFrontTex: THREE.CanvasTexture | null = null;
+  private envelopeBackTex: THREE.CanvasTexture | null = null;
+  private spiralRibbon: THREE.Points | null = null;
   private burstParticles: {
     points: THREE.Points;
     velocities: Float32Array;
@@ -214,6 +217,7 @@ export class SnowGlobeScene {
     this.setupLights();
     this.buildBaseAndTreeSkirt();
     this.buildHandcraftedFeltTree();
+    this.buildSpiralStardustRibbon();
     this.buildStorybookCharmsAndBaubles();
     this.buildPatternedGifts();
     this.opts.initialOrnaments.forEach((item, idx) => this.mountOrnament(item, idx, false));
@@ -240,8 +244,8 @@ export class SnowGlobeScene {
     this.keyLight.position.set(4.2, 6.2, 5.4);
     this.scene.add(this.keyLight);
 
-    this.fillLight = new THREE.DirectionalLight(0xe4eff2, 0.82);
-    this.fillLight.position.set(-4.8, 3.4, 2.2);
+    this.fillLight = new THREE.DirectionalLight(0xc8dcff, 0.92);
+    this.fillLight.position.set(-5.4, 5.8, 2.8);
     this.scene.add(this.fillLight);
 
     const backRim = new THREE.DirectionalLight(0xffdfb0, 0.95);
@@ -837,6 +841,50 @@ export class SnowGlobeScene {
     this.starGroup.add(this.starHalo);
 
     this.treePivot.add(this.starGroup);
+  }
+
+  /**
+   * Delicate golden stardust helix spiraling gently around the 6-tier felt tree
+   * (inspired by christmas-tree-3d & motion-prompt #015 Particles).
+   */
+  private buildSpiralStardustRibbon(): void {
+    const count = window.innerWidth < 768 ? 110 : 190;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const cGold = new THREE.Color(0xffe69c);
+    const cCream = new THREE.Color(0xfff9e6);
+
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const turns = 3.8;
+      const angle = t * Math.PI * 2 * turns;
+      const y = 0.86 + t * 2.58;
+      const radius = THREE.MathUtils.lerp(1.42, 0.24, t) + (Math.random() - 0.5) * 0.08;
+      positions[i * 3] = Math.cos(angle) * radius;
+      positions[i * 3 + 1] = y + (Math.random() - 0.5) * 0.06;
+      positions[i * 3 + 2] = Math.sin(angle) * radius;
+
+      const c = i % 3 === 0 ? cCream : cGold;
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mat = new THREE.PointsMaterial({
+      size: 0.068,
+      map: this.createGlowSpriteTexture('#fff4cf'),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.spiralRibbon = new THREE.Points(geo, mat);
+    this.spiralRibbon.renderOrder = 5;
+    this.treePivot.add(this.spiralRibbon);
   }
 
   private createFlatStarGeometry(outerR: number, innerR: number, depth: number): THREE.ExtrudeGeometry {
@@ -1761,31 +1809,104 @@ export class SnowGlobeScene {
 
       this.pickableOrnaments.push(frame, photoPlane, border);
     } else if (item.style === 'note' || !item.photoUrl) {
-      const w = 0.36;
-      const h = 0.27;
-      const depth = 0.02;
-      const tag = new THREE.Mesh(new THREE.BoxGeometry(w, h, depth), this.creamPaperMat);
-      tag.userData.ornamentIndex = idx;
-      ornament.add(tag);
+      // Exquisite Handcrafted Folded Holiday Envelope (burgundy-gold V-flap + golden star seal + twine, never a red dot on white!)
+      if (!this.envelopeFrontTex) {
+        const fc = document.createElement('canvas');
+        fc.width = 256;
+        fc.height = 192;
+        const fctx = fc.getContext('2d')!;
+        // Warm vintage linen base
+        fctx.fillStyle = '#f5ead6';
+        fctx.fillRect(0, 0, 256, 192);
+        // Subtle diagonal fold lines at bottom
+        fctx.strokeStyle = 'rgba(170, 134, 72, 0.45)';
+        fctx.lineWidth = 2.5;
+        fctx.beginPath();
+        fctx.moveTo(0, 192);
+        fctx.lineTo(128, 86);
+        fctx.lineTo(256, 192);
+        fctx.stroke();
+        // Rich cranberry-burgundy V-flap with champagne-gold trim
+        fctx.fillStyle = '#7e1830';
+        fctx.beginPath();
+        fctx.moveTo(0, 0);
+        fctx.lineTo(256, 0);
+        fctx.lineTo(128, 108);
+        fctx.closePath();
+        fctx.fill();
+        fctx.strokeStyle = '#e8c474';
+        fctx.lineWidth = 4;
+        fctx.beginPath();
+        fctx.moveTo(4, 4);
+        fctx.lineTo(128, 106);
+        fctx.lineTo(252, 4);
+        fctx.stroke();
+        // Outer gold border
+        fctx.strokeStyle = '#cda352';
+        fctx.lineWidth = 6;
+        fctx.strokeRect(3, 3, 250, 186);
+        // Bottom calligraphy flourish
+        fctx.fillStyle = '#6c4f32';
+        fctx.font = 'italic 20px Georgia, serif';
+        fctx.textAlign = 'center';
+        fctx.fillText('Merry Christmas', 128, 166);
+        this.envelopeFrontTex = new THREE.CanvasTexture(fc);
+        this.envelopeFrontTex.colorSpace = THREE.SRGBColorSpace;
+      }
+      if (!this.envelopeBackTex) {
+        const bc = document.createElement('canvas');
+        bc.width = 256;
+        bc.height = 192;
+        const bctx = bc.getContext('2d')!;
+        bctx.fillStyle = '#f5ead6';
+        bctx.fillRect(0, 0, 256, 192);
+        bctx.strokeStyle = '#cda352';
+        bctx.lineWidth = 6;
+        bctx.strokeRect(3, 3, 250, 186);
+        // Tiny postage stamp in top-right corner
+        bctx.fillStyle = '#214c38';
+        bctx.fillRect(194, 20, 38, 46);
+        bctx.strokeStyle = '#f5ead6';
+        bctx.lineWidth = 2;
+        bctx.strokeRect(198, 24, 30, 38);
+        // Address lines
+        bctx.strokeStyle = 'rgba(130, 102, 68, 0.5)';
+        bctx.lineWidth = 2;
+        for (let l = 0; l < 3; l++) {
+          bctx.beginPath();
+          bctx.moveTo(34, 96 + l * 26);
+          bctx.lineTo(212, 96 + l * 26);
+          bctx.stroke();
+        }
+        this.envelopeBackTex = new THREE.CanvasTexture(bc);
+        this.envelopeBackTex.colorSpace = THREE.SRGBColorSpace;
+      }
 
-      const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.016, h + 0.016, depth * 0.6),
-        this.goldRimMat,
+      const w = 0.40;
+      const h = 0.29;
+      const depth = 0.024;
+      const edgeMat = new THREE.MeshStandardMaterial({ color: 0xe2c382, roughness: 0.5, metalness: 0.28 });
+      const frontMat = new THREE.MeshStandardMaterial({ map: this.envelopeFrontTex, roughness: 0.72, metalness: 0.06 });
+      const backMat = new THREE.MeshStandardMaterial({ map: this.envelopeBackTex, roughness: 0.75, metalness: 0.04 });
+      const envBox = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, depth),
+        [edgeMat, edgeMat, edgeMat, edgeMat, frontMat, backMat],
       );
-      trim.userData.ornamentIndex = idx;
-      ornament.add(trim);
+      envBox.userData.ornamentIndex = idx;
+      ornament.add(envBox);
 
-      const seal = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.012, 20), this.bowMat);
-      seal.rotation.x = Math.PI / 2;
-      seal.position.set(0, 0, depth * 0.65);
-      seal.userData.ornamentIndex = idx;
-      ornament.add(seal);
+      // Raised champagne-gold star wax seal at the V-flap tip (replaces the red dot!)
+      const goldSeal = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.014, 18), this.goldRimMat);
+      goldSeal.rotation.x = Math.PI / 2;
+      goldSeal.position.set(0, -0.012, depth * 0.58);
+      goldSeal.userData.ornamentIndex = idx;
+      ornament.add(goldSeal);
 
-      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.009, 8, 16), this.goldRimMat);
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 8, 16), this.goldRimMat);
       hook.position.y = h / 2 + 0.022;
       ornament.add(hook);
 
-      this.pickableOrnaments.push(tag, trim, seal);
+      this.pickableOrnaments.push(envBox, goldSeal);
     } else {
       const radius = 0.24;
       const thickness = 0.04;
@@ -2500,6 +2621,11 @@ export class SnowGlobeScene {
 
     if (this.causticsMat) {
       this.causticsMat.uniforms.uTime.value = elapsed;
+    }
+
+    if (this.spiralRibbon && !this.reducedMotion) {
+      this.spiralRibbon.rotation.y = elapsed * 0.16;
+      (this.spiralRibbon.material as THREE.PointsMaterial).opacity = 0.62 + Math.sin(elapsed * 1.8) * 0.18;
     }
 
     // Gentle pendulum breeze sway on all hanging photo & wish ornaments

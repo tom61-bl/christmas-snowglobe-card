@@ -3,13 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#7d1332" />
+  <meta name="theme-color" content="#0a0e1f" />
   <title>Merry Christmas 2026 · Handcrafted Snow Globe Keepsake</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400..500;1,9..144,400..500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet" />
 </head>
 <body>
+  <!-- Starry Winter Night Sky + Sculpted Top-Left Crescent Moon -->
+  <div class="night-sky" aria-hidden="true">
+    <div class="sky-nebula"></div>
+    <div class="sky-stars sky-stars-sm"></div>
+    <div class="sky-stars sky-stars-md"></div>
+    <div class="sky-stars sky-stars-lg"></div>
+    <span class="sky-shooting-star ss1"></span>
+    <span class="sky-shooting-star ss2"></span>
+    <div id="celestial-moon" class="celestial-moon">
+      <div class="moon-halo"></div>
+      <svg class="moon-svg" viewBox="0 0 120 120" width="96" height="96">
+        <defs>
+          <linearGradient id="moonGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#fffdf2"/>
+            <stop offset="52%" stop-color="#f7df9d"/>
+            <stop offset="100%" stop-color="#cfa352"/>
+          </linearGradient>
+          <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff4c4" stop-opacity="0.55"/>
+            <stop offset="60%" stop-color="#d4e4ff" stop-opacity="0.14"/>
+            <stop offset="100%" stop-color="#d4e4ff" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="58" cy="60" r="56" fill="url(#moonGlow)"/>
+        <!-- Sculpted Crescent Moon -->
+        <path d="M68,20 A38,38 0 1,0 96,82 A30,30 0 1,1 68,20 Z" fill="url(#moonGrad)"/>
+        <!-- Subtle lunar craters -->
+        <circle cx="40" cy="48" r="4.2" fill="#d9b263" opacity="0.28"/>
+        <circle cx="34" cy="66" r="2.8" fill="#d9b263" opacity="0.24"/>
+        <circle cx="50" cy="82" r="3.4" fill="#c99e4e" opacity="0.24"/>
+        <!-- Delicate 4-point companion stars -->
+        <path class="moon-star ms1" d="M84,28 L85.6,22 L87.2,28 L93,29.6 L87.2,31.2 L85.6,37 L84,31.2 L78,29.6 Z" fill="#fff7d6"/>
+        <path class="moon-star ms2" d="M98,52 L99,48 L100,52 L104,53 L100,54 L99,58 L98,54 L94,53 Z" fill="#e2eeff"/>
+        <circle cx="78" cy="48" r="1.5" fill="#fff8de" opacity="0.85"/>
+      </svg>
+    </div>
+  </div>
   <div class="film-grain" aria-hidden="true"></div>
   <div class="ambient-sparkles" aria-hidden="true">
     <span class="sparkle s1"></span>

@@ -541,6 +541,22 @@ function bootstrap(): void {
     window.setTimeout(() => playFireworkSfx(340), 520);
   });
 
+  // Subtle Moon Parallax (Motion Prompt #016 Parallax) on desktop pointer move
+  const moonEl = document.getElementById('celestial-moon');
+  if (moonEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const nx = (e.clientX / window.innerWidth - 0.5) * 14;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 10;
+        moonEl.style.marginLeft = `${nx.toFixed(1)}px`;
+        moonEl.style.marginTop = `${ny.toFixed(1)}px`;
+      },
+      { passive: true },
+    );
+  }
+
   // Mobile Phone "Shake to Snow" Easter Egg (DeviceMotion)
   let lastShakeTime = 0;
   window.addEventListener('devicemotion', (e) => {
