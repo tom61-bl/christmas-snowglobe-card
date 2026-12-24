@@ -39,6 +39,7 @@ export class WishComposerModal {
   private selectedFile: File | null = null;
   private previewObjectUrl: string | null = null;
   private isSubmitting = false;
+  private hasFailedAttempt = false;
 
   constructor(private readonly opts: WishComposerOptions) {
     this.modalEl = document.getElementById('composer-modal')!;
@@ -122,7 +123,11 @@ export class WishComposerModal {
     this.styleFieldEl.hidden = !isPic;
     this.photoFieldEl.hidden = !isPic;
     if (!this.isSubmitting) {
-      this.submitBtn.textContent = isPic ? t.submitPicture : t.submitWish;
+      this.submitBtn.textContent = this.hasFailedAttempt
+        ? t.retrySubmit
+        : isPic
+          ? t.submitPicture
+          : t.submitWish;
     }
   }
 
@@ -145,6 +150,7 @@ export class WishComposerModal {
   public open(mode: ComposerMode): void {
     this.mode = mode;
     this.selectedStyle = mode === 'picture' ? 'stamp' : 'note';
+    this.hasFailedAttempt = false;
     this.syncStyleChips();
     this.syncCopy();
     this.errorEl.hidden = true;
@@ -208,9 +214,11 @@ export class WishComposerModal {
       this.formEl.reset();
       this.counterEl.textContent = '0 / 280';
       this.setPhotoFile(null);
+      this.hasFailedAttempt = false;
       this.isSubmitting = false;
       this.close();
     } catch {
+      this.hasFailedAttempt = true;
       this.showError(t.errSubmitFail);
     } finally {
       this.isSubmitting = false;

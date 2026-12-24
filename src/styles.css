@@ -1002,6 +1002,14 @@ textarea:focus-visible {
   color: rgba(250, 236, 196, 0.72);
 }
 
+.is-skeleton {
+  color: transparent !important;
+  background: linear-gradient(90deg, rgba(185, 138, 62, 0.14) 25%, rgba(235, 208, 140, 0.28) 50%, rgba(185, 138, 62, 0.14) 75%);
+  background-size: 200% 100%;
+  border-radius: 4px;
+  animation: shimmer 1.2s linear infinite;
+}
+
 .letter-count {
   font-size: 10.5px;
   letter-spacing: 0.12em;

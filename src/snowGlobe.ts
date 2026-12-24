@@ -102,7 +102,10 @@ export class SnowGlobeScene {
   private placingOrnamentId: string | null = null;
   private autoOrbitBeforePlacing = false;
 
-  private berryDots: THREE.Mesh[] = [];
+  private berryInstancedMesh: THREE.InstancedMesh | null = null;
+  private berryMeta: { phase: number; t: number }[] = [];
+  private readonly tempColor = new THREE.Color();
+  private readonly tempMatrix = new THREE.Matrix4();
   private swayingOrnaments: { group: THREE.Group; baseRotZ: number; phase: number }[] = [];
   private causticsMesh: THREE.Mesh | null = null;
   private causticsMat: THREE.ShaderMaterial | null = null;
@@ -778,6 +781,7 @@ export class SnowGlobeScene {
     ];
 
     const berryGeo = new THREE.SphereGeometry(0.033, 12, 12);
+    const berryPlacements: { x: number; y: number; z: number; phase: number; t: number }[] = [];
 
     skirts.forEach((s, idx) => {
       const geo = this.createWavyFeltSkirtGeometry(
@@ -801,21 +805,33 @@ export class SnowGlobeScene {
         const u = 0.66 + (i % 2) * 0.14;
         const r = THREE.MathUtils.lerp(s.topR, s.botR, u) + 0.025;
         const y = s.y + s.h * (1 - u) + 0.026;
-        const berryMat = new THREE.MeshStandardMaterial({
-          color: 0xf4c85b,
-          emissive: 0xe3a83b,
-          emissiveIntensity: 0.65,
-          roughness: 0.42,
-          metalness: 0.18,
+        berryPlacements.push({
+          x: Math.cos(theta) * r,
+          y,
+          z: Math.sin(theta) * r,
+          phase: idx * 1.1 + i * 0.7,
+          t: idx / (skirts.length - 1),
         });
-        const dot = new THREE.Mesh(berryGeo, berryMat);
-        dot.position.set(Math.cos(theta) * r, y, Math.sin(theta) * r);
-        dot.userData.phase = idx * 1.1 + i * 0.7;
-        dot.userData.t = idx / (skirts.length - 1);
-        this.berryDots.push(dot);
-        this.treePivot.add(dot);
       }
     });
+
+    // Batch all 40+ fairy lights into 1 single Draw Call via THREE.InstancedMesh
+    if (berryPlacements.length > 0) {
+      const berryMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const inst = new THREE.InstancedMesh(berryGeo, berryMat, berryPlacements.length);
+      inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      berryPlacements.forEach((b, i) => {
+        this.tempMatrix.makeTranslation(b.x, b.y, b.z);
+        inst.setMatrixAt(i, this.tempMatrix);
+        this.tempColor.setHex(0xffd778);
+        inst.setColorAt(i, this.tempColor);
+        this.berryMeta.push({ phase: b.phase, t: b.t });
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      this.berryInstancedMesh = inst;
+      this.treePivot.add(inst);
+    }
 
     // Matte Golden Star Topper with Cream Inner Star Cut-Out
     this.starGroup = new THREE.Group();
@@ -954,20 +970,42 @@ export class SnowGlobeScene {
       return t;
     };
 
-    for (const b of baubleSpecs) {
-      const grp = new THREE.Group();
-      const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(b.size, 22, 22),
-        new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.62, metalness: 0.1 }),
-      );
-      const cap = new THREE.Mesh(capGeo, this.goldRimMat);
-      cap.position.y = b.size + 0.008;
-      const loop = new THREE.Mesh(loopGeo, this.goldRimMat);
-      loop.position.y = b.size + 0.028;
-      grp.add(sphere, cap, loop);
-      grp.position.set(Math.sin(b.angle) * b.r, b.y, Math.cos(b.angle) * b.r);
-      this.treePivot.add(grp);
-    }
+    // Batch all 10 baubles (spheres + caps + loops = 30 meshes) into 3 InstancedMesh Draw Calls
+    const bSpheres = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 22, 22),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.1 }),
+      baubleSpecs.length,
+    );
+    const bCaps = new THREE.InstancedMesh(capGeo, this.goldRimMat, baubleSpecs.length);
+    const bLoops = new THREE.InstancedMesh(loopGeo, this.goldRimMat, baubleSpecs.length);
+    const dummyQ = new THREE.Quaternion();
+    const dummyPos = new THREE.Vector3();
+    const dummyScale = new THREE.Vector3();
+
+    baubleSpecs.forEach((b, i) => {
+      const bx = Math.sin(b.angle) * b.r;
+      const bz = Math.cos(b.angle) * b.r;
+      dummyPos.set(bx, b.y, bz);
+      dummyScale.setScalar(b.size);
+      this.tempMatrix.compose(dummyPos, dummyQ, dummyScale);
+      bSpheres.setMatrixAt(i, this.tempMatrix);
+      this.tempColor.setHex(b.color);
+      bSpheres.setColorAt(i, this.tempColor);
+
+      dummyScale.setScalar(1);
+      dummyPos.set(bx, b.y + b.size + 0.008, bz);
+      this.tempMatrix.compose(dummyPos, dummyQ, dummyScale);
+      bCaps.setMatrixAt(i, this.tempMatrix);
+
+      dummyPos.set(bx, b.y + b.size + 0.028, bz);
+      this.tempMatrix.compose(dummyPos, dummyQ, dummyScale);
+      bLoops.setMatrixAt(i, this.tempMatrix);
+    });
+    bSpheres.instanceMatrix.needsUpdate = true;
+    if (bSpheres.instanceColor) bSpheres.instanceColor.needsUpdate = true;
+    bCaps.instanceMatrix.needsUpdate = true;
+    bLoops.instanceMatrix.needsUpdate = true;
+    this.treePivot.add(bSpheres, bCaps, bLoops);
 
     const darkInkMat = new THREE.MeshStandardMaterial({ color: 0x241916, roughness: 0.75 });
 
@@ -2789,17 +2827,23 @@ export class SnowGlobeScene {
     if (!this.reducedMotion) {
       const waveAge = elapsed - this.starWaveTime;
       const waveActive = waveAge >= 0 && waveAge < 2.2;
-      for (const dot of this.berryDots) {
-        const mat = dot.material as THREE.MeshStandardMaterial;
-        const p = dot.userData.phase as number;
-        const t = dot.userData.t as number;
-        let intensity = 0.55 + Math.sin(elapsed * 2.0 + p) * 0.28;
-        if (waveActive) {
-          const wavePos = 1 - waveAge / 1.8;
-          const dist = Math.abs(t - wavePos);
-          if (dist < 0.24) intensity += (1 - dist / 0.24) * 1.8;
+      if (this.berryInstancedMesh && this.berryInstancedMesh.instanceColor) {
+        for (let i = 0; i < this.berryMeta.length; i++) {
+          const { phase: p, t } = this.berryMeta[i];
+          let brightness = 0.72 + Math.sin(elapsed * 2.0 + p) * 0.24;
+          if (waveActive) {
+            const wavePos = 1 - waveAge / 1.8;
+            const dist = Math.abs(t - wavePos);
+            if (dist < 0.24) brightness += (1 - dist / 0.24) * 0.9;
+          }
+          this.tempColor.setRGB(
+            Math.min(1, 0.98 * brightness),
+            Math.min(1, 0.82 * brightness),
+            Math.min(1, 0.38 * brightness),
+          );
+          this.berryInstancedMesh.setColorAt(i, this.tempColor);
         }
-        mat.emissiveIntensity = intensity;
+        this.berryInstancedMesh.instanceColor.needsUpdate = true;
       }
       if (this.starGroup && this.starHalo && this.starPointLight) {
         this.starGroup.rotation.y = Math.sin(elapsed * 0.65) * 0.22;

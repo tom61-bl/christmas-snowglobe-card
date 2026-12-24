@@ -57,6 +57,42 @@ export function getActiveTreeSlug(): string {
   return cleaned || 'christmas-2026';
 }
 
+export function readSwrTreeMeta(slug: string): TreeMeta | null {
+  try {
+    const raw = window.localStorage.getItem(`xmas-swr-meta:${slug}`);
+    return raw ? (JSON.parse(raw) as TreeMeta) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSwrTreeMeta(slug: string, meta: TreeMeta): void {
+  try {
+    window.localStorage.setItem(`xmas-swr-meta:${slug}`, JSON.stringify(meta));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function readSwrOrnaments(slug: string): OrnamentRecord[] | null {
+  try {
+    const raw = window.localStorage.getItem(`xmas-swr-ornaments:${slug}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as OrnamentRecord[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeSwrOrnaments(slug: string, records: OrnamentRecord[]): void {
+  try {
+    window.localStorage.setItem(`xmas-swr-ornaments:${slug}`, JSON.stringify(records));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 export async function fetchTreeMeta(slug: string): Promise<TreeMeta | null> {
   const sb = getClient();
   if (!sb) return null;
@@ -284,33 +320,50 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
+const MAX_UPLOAD_BYTES = 350 * 1024;
+
 export async function compressPhotoFile(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
-  const maxDim = 760;
-  let w = bitmap.width;
-  let h = bitmap.height;
-  if (w > maxDim || h > maxDim) {
-    if (w >= h) {
-      h = Math.round((h / w) * maxDim);
-      w = maxDim;
-    } else {
-      w = Math.round((w / h) * maxDim);
-      h = maxDim;
-    }
+  try {
+    const encodeAt = async (maxDim: number): Promise<Blob> => {
+      let w = bitmap.width;
+      let h = bitmap.height;
+      if (w > maxDim || h > maxDim) {
+        if (w >= h) {
+          h = Math.round((h / w) * maxDim);
+          w = maxDim;
+        } else {
+          w = Math.round((w / h) * maxDim);
+          h = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, w, h);
+
+      const tryEncode = (type: string, quality: number) =>
+        new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
+
+      for (const q of [0.82, 0.7, 0.58, 0.46]) {
+        const webp = await tryEncode('image/webp', q);
+        if (webp && webp.size > 0 && webp.type === 'image/webp' && webp.size <= MAX_UPLOAD_BYTES) {
+          return webp;
+        }
+        const jpg = await tryEncode('image/jpeg', q);
+        if (jpg && jpg.size <= MAX_UPLOAD_BYTES) {
+          return jpg;
+        }
+      }
+      const fallback = (await tryEncode('image/webp', 0.42)) || (await tryEncode('image/jpeg', 0.42));
+      if (!fallback) throw new Error('Could not encode photo');
+      return fallback;
+    };
+
+    const first = await encodeAt(760);
+    if (first.size <= MAX_UPLOAD_BYTES) return first;
+    return await encodeAt(540);
+  } finally {
+    bitmap.close();
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(bitmap, 0, 0, w, h);
-  bitmap.close();
-
-  const tryEncode = (type: string, quality: number) =>
-    new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), type, quality));
-
-  const webp = await tryEncode('image/webp', 0.84);
-  if (webp && webp.size > 0 && webp.type === 'image/webp') return webp;
-  const jpg = await tryEncode('image/jpeg', 0.85);
-  if (!jpg) throw new Error('Could not encode photo');
-  return jpg;
 }

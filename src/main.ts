@@ -3,7 +3,7 @@ import { CARD_CONFIG, type OrnamentDisplayItem } from './config';
 import { i18n } from './i18n';
 import { SingletonAudioController, playChimeSfx, triggerHaptic } from './audio';
 import { PhotoFlipModal } from './photoModal';
-import { SnowGlobeScene } from './snowGlobe';
+import type { SnowGlobeScene } from './snowGlobe';
 import { WishComposerModal } from './wishComposer';
 import {
   createNewTree,
@@ -12,10 +12,14 @@ import {
   getActiveTreeSlug,
   getOwnedOrnamentIds,
   markOrnamentOwned,
+  readSwrOrnaments,
+  readSwrTreeMeta,
   subscribeToTreeRoom,
   updateOrnamentPosition,
   updateTreeLetterStyle,
   updateTreePedestal,
+  writeSwrOrnaments,
+  writeSwrTreeMeta,
   type LetterStyle,
   type OrnamentRecord,
   type TreeMeta,
@@ -267,58 +271,29 @@ function bootstrap(): void {
     inputEngravePrefix.focus();
   };
 
+  let snowGlobe: SnowGlobeScene | null = null;
   let fortuneIdx = Math.floor(Math.random() * 10);
 
-  const snowGlobe = new SnowGlobeScene({
-    canvas: globeCanvas,
-    initialOrnaments: ornaments,
-    pedestalText: activeTreeMeta.pedestal_text,
-    onSelectOrnament: (idx) => photoModal.open(idx),
-    onMoveOrnament: (id, slotAngle, slotY, slotRadius) => {
-      const target = ornaments.find((o) => o.id === id);
-      if (target) {
-        target.slotAngle = slotAngle;
-        target.slotY = slotY;
-        target.slotRadius = slotRadius;
-      }
-      playChimeSfx('hang');
-      triggerHaptic(15);
-      void updateOrnamentPosition(id, slotAngle, slotY, slotRadius);
-      showToast(i18n.t.toastMovedSuccess, 2200);
-    },
-    onTapPedestal: () => openEngraveBar(),
-    onEasterEgg: (kind) => {
-      triggerHaptic(15);
-      if (kind === 'gift-fortune') {
-        playChimeSfx('gift');
-        const list = i18n.t.giftFortunes;
-        const msg = list[fortuneIdx % list.length];
-        fortuneIdx++;
-        showToast(msg, 3800);
-      } else if (kind === 'star-sparkle' || kind === 'star-wish') {
-        playChimeSfx('star');
-      } else if (kind === 'tree-shake' || kind === 'globe-shake') {
-        playChimeSfx('tree');
-      } else if (kind === 'snowman-found') {
-        playChimeSfx('snowman');
-      }
-    },
-    onReady: () => {
-      globeLoading.hidden = true;
-    },
-    onError: (msg) => {
-      globeLoading.hidden = true;
-      globeFallback.hidden = false;
-      const body = document.getElementById('txt-fallback-body');
-      if (body) body.textContent = msg;
-    },
-  });
+  // SWR Instant Hydration (0ms from localStorage) or gentle skeleton until remote arrives
+  const cachedMeta = readSwrTreeMeta(treeSlug);
+  const cachedOrnaments = readSwrOrnaments(treeSlug);
+  const hasSwrCache = Boolean(cachedMeta || (cachedOrnaments && cachedOrnaments.length > 0));
+  if (cachedMeta) {
+    activeTreeMeta = cachedMeta;
+    const urlPrefix = new URLSearchParams(window.location.search).get('prefix');
+    if (urlPrefix) activeTreeMeta.pedestal_text = `${urlPrefix.slice(0, 14)}${CARD_CONFIG.year}`;
+  }
+  const setSkeletonLoading = (loading: boolean) => {
+    ['txt-salutation', 'txt-greeting-body', 'ornament-count-badge'].forEach((id) => {
+      document.getElementById(id)?.classList.toggle('is-skeleton', loading);
+    });
+  };
+  if (!hasSwrCache) setSkeletonLoading(true);
 
-  // Live Real-Time 3D Engraving as the user types!
   const previewEngraving = (prefix: string) => {
     const clean = prefix.slice(0, 14);
     const full = `${clean}${CARD_CONFIG.year}`;
-    snowGlobe.setPedestalText(full);
+    snowGlobe?.setPedestalText(full);
     setText('txt-letter-pedestal', full);
   };
 
@@ -338,7 +313,8 @@ function bootstrap(): void {
   btnEngraveSave.addEventListener('click', () => {
     const full = `${inputEngravePrefix.value.trim().slice(0, 14)}${CARD_CONFIG.year}`;
     activeTreeMeta.pedestal_text = full;
-    snowGlobe.setPedestalText(full);
+    writeSwrTreeMeta(treeSlug, activeTreeMeta);
+    snowGlobe?.setPedestalText(full);
     setText('txt-letter-pedestal', full);
     void updateTreePedestal(treeSlug, full);
     engraveBar.hidden = true;
@@ -346,7 +322,7 @@ function bootstrap(): void {
   });
 
   btnEngraveClose.addEventListener('click', () => {
-    snowGlobe.setPedestalText(activeTreeMeta.pedestal_text);
+    snowGlobe?.setPedestalText(activeTreeMeta.pedestal_text);
     setText('txt-letter-pedestal', activeTreeMeta.pedestal_text);
     engraveBar.hidden = true;
   });
@@ -359,12 +335,14 @@ function bootstrap(): void {
     btn.addEventListener('click', () => {
       const next = btn.dataset.letterPick as LetterStyle;
       applyLetterTheme(next);
+      writeSwrTreeMeta(treeSlug, activeTreeMeta);
       void updateTreeLetterStyle(treeSlug, next);
     });
   });
 
-  // Real-time Supabase Tree Room Sync
+  // Real-time Supabase Tree Room Sync + SWR Cache Persistence
   const ownedIds = getOwnedOrnamentIds();
+  const rawRecords: OrnamentRecord[] = cachedOrnaments ? [...cachedOrnaments] : [];
 
   const appendOrnament = (record: OrnamentRecord, announce: boolean, markAsOwn = false) => {
     if (ornaments.some((o) => o.id === record.id)) return;
@@ -372,32 +350,103 @@ function bootstrap(): void {
       ownedIds.add(record.id);
       markOrnamentOwned(record.id);
     }
+    if (!rawRecords.some((r) => r.id === record.id)) {
+      rawRecords.push(record);
+      writeSwrOrnaments(treeSlug, rawRecords);
+    }
     const item = recordToDisplayItem(record, ownedIds.has(record.id));
     const newIndex = ornaments.length;
     ornaments.push(item);
     photoModal.setItems(ornaments);
     renderShortcuts();
-    snowGlobe.addOrnament(item, newIndex, true);
+    snowGlobe?.addOrnament(item, newIndex, true);
     if (announce) {
       showToast(i18n.t.toastFriendHung(record.author), 3400);
     }
   };
 
-  void fetchTreeMeta(treeSlug).then((meta) => {
+  if (cachedOrnaments && cachedOrnaments.length > 0) {
+    cachedOrnaments.forEach((rec) => appendOrnament(rec, false, false));
+    syncTreeMetaUI();
+  }
+
+  // Dynamically import Three.js 3D SnowGlobe after first paint so Sky, Moon, Letter & Dock are interactive in <300ms
+  void import('./snowGlobe').then(({ SnowGlobeScene }) => {
+    snowGlobe = new SnowGlobeScene({
+      canvas: globeCanvas,
+      initialOrnaments: ornaments,
+      pedestalText: activeTreeMeta.pedestal_text,
+      onSelectOrnament: (idx) => photoModal.open(idx),
+      onMoveOrnament: (id, slotAngle, slotY, slotRadius) => {
+        const target = ornaments.find((o) => o.id === id);
+        if (target) {
+          target.slotAngle = slotAngle;
+          target.slotY = slotY;
+          target.slotRadius = slotRadius;
+        }
+        const rawTarget = rawRecords.find((r) => r.id === id);
+        if (rawTarget) {
+          rawTarget.slot_angle = slotAngle;
+          rawTarget.slot_y = slotY;
+          rawTarget.slot_radius = slotRadius;
+          writeSwrOrnaments(treeSlug, rawRecords);
+        }
+        playChimeSfx('hang');
+        triggerHaptic(15);
+        void updateOrnamentPosition(id, slotAngle, slotY, slotRadius);
+        showToast(i18n.t.toastMovedSuccess, 2200);
+      },
+      onTapPedestal: () => openEngraveBar(),
+      onEasterEgg: (kind) => {
+        triggerHaptic(15);
+        if (kind === 'gift-fortune') {
+          playChimeSfx('gift');
+          const list = i18n.t.giftFortunes;
+          const msg = list[fortuneIdx % list.length];
+          fortuneIdx++;
+          showToast(msg, 3800);
+        } else if (kind === 'star-sparkle' || kind === 'star-wish') {
+          playChimeSfx('star');
+        } else if (kind === 'tree-shake' || kind === 'globe-shake') {
+          playChimeSfx('tree');
+        } else if (kind === 'snowman-found') {
+          playChimeSfx('snowman');
+        }
+      },
+      onReady: () => {
+        globeLoading.hidden = true;
+      },
+      onError: (msg) => {
+        globeLoading.hidden = true;
+        globeFallback.hidden = false;
+        const body = document.getElementById('txt-fallback-body');
+        if (body) body.textContent = msg;
+      },
+    });
+  });
+
+  const metaPromise = fetchTreeMeta(treeSlug).then((meta) => {
     if (!meta) return;
     activeTreeMeta = meta;
-    // Allow ?prefix= override only if explicitly passed in URL
     const urlPrefix = new URLSearchParams(window.location.search).get('prefix');
     if (urlPrefix) {
       activeTreeMeta.pedestal_text = `${urlPrefix.slice(0, 14)}${CARD_CONFIG.year}`;
     }
-    snowGlobe.setPedestalText(activeTreeMeta.pedestal_text);
+    writeSwrTreeMeta(treeSlug, activeTreeMeta);
+    snowGlobe?.setPedestalText(activeTreeMeta.pedestal_text);
     applyLetterTheme(activeTreeMeta.letter_style ?? 'xuan');
     syncTreeMetaUI();
   });
 
-  void fetchSharedOrnaments(treeSlug).then((records) => {
+  const ornPromise = fetchSharedOrnaments(treeSlug).then((records) => {
+    if (records.length > 0) writeSwrOrnaments(treeSlug, records);
     records.forEach((rec) => appendOrnament(rec, false, false));
+  });
+
+  const skeletonTimer = window.setTimeout(() => setSkeletonLoading(false), 1500);
+  void Promise.allSettled([metaPromise, ornPromise]).then(() => {
+    window.clearTimeout(skeletonTimer);
+    setSkeletonLoading(false);
   });
 
   subscribeToTreeRoom(treeSlug, {
@@ -409,11 +458,12 @@ function bootstrap(): void {
         target.slotY = rec.slot_y;
         target.slotRadius = rec.slot_radius;
       }
-      snowGlobe.updateOrnamentSlot(rec.id, rec.slot_angle, rec.slot_y, rec.slot_radius);
+      snowGlobe?.updateOrnamentSlot(rec.id, rec.slot_angle, rec.slot_y, rec.slot_radius);
     },
     onTreeUpdate: (meta) => {
       activeTreeMeta = meta;
-      snowGlobe.setPedestalText(meta.pedestal_text);
+      writeSwrTreeMeta(treeSlug, meta);
+      snowGlobe?.setPedestalText(meta.pedestal_text);
       if (meta.letter_style) applyLetterTheme(meta.letter_style);
       syncTreeMetaUI();
     },
@@ -421,13 +471,13 @@ function bootstrap(): void {
 
   enterPlacementMode = (id: string) => {
     placeBanner.hidden = false;
-    snowGlobe.setPlacingOrnamentId(id);
+    snowGlobe?.setPlacingOrnamentId(id);
     placeBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   const exitPlacementMode = () => {
     placeBanner.hidden = true;
-    snowGlobe.setPlacingOrnamentId(null);
+    snowGlobe?.setPlacingOrnamentId(null);
   };
 
   btnPlaceDone.addEventListener('click', exitPlacementMode);
@@ -507,13 +557,14 @@ function bootstrap(): void {
   });
 
   // Globe controls (auto-orbit & fireworks removed)
-  btnFrontView.addEventListener('click', () => snowGlobe.resetFrontView());
+  btnFrontView.addEventListener('click', () => snowGlobe?.resetFrontView());
   btnLetItSnow.addEventListener('click', () => {
-    snowGlobe.triggerTreeWobble(0.11, 0.04);
-    snowGlobe.triggerSnowBurst(1.0);
+    snowGlobe?.triggerTreeWobble(0.11, 0.04);
+    snowGlobe?.triggerSnowBurst(1.0);
   });
 
   btnGlassDome.addEventListener('click', () => {
+    if (!snowGlobe) return;
     const next = !snowGlobe.getGlassDomeVisible();
     snowGlobe.setGlassDomeVisible(next);
     btnGlassDome.setAttribute('aria-pressed', String(next));
@@ -521,6 +572,7 @@ function bootstrap(): void {
   });
 
   btnCandlelight.addEventListener('click', () => {
+    if (!snowGlobe) return;
     const next = !snowGlobe.getCandlelightMode();
     snowGlobe.setCandlelightMode(next);
     document.body.classList.toggle('is-candlelight', next);
@@ -553,8 +605,8 @@ function bootstrap(): void {
     const now = performance.now();
     if (mag > 22 && now - lastShakeTime > 1500) {
       lastShakeTime = now;
-      snowGlobe.triggerTreeWobble(0.18, -0.08);
-      snowGlobe.triggerSnowBurst(1.0);
+      snowGlobe?.triggerTreeWobble(0.18, -0.08);
+      snowGlobe?.triggerSnowBurst(1.0);
       showToast(i18n.t.toastGlobeShake, 2200);
     }
   });

@@ -76,6 +76,7 @@ export interface Translations {
   removePhoto: string;
   submitWish: string;
   submitPicture: string;
+  retrySubmit: string;
   submitting: string;
   errNeedName: string;
   errNeedMessage: string;
@@ -181,11 +182,12 @@ const ZH: Translations = {
   removePhoto: '移除照片',
   submitWish: '挂句祝福',
   submitPicture: '贴张合照',
+  retrySubmit: '重新挂上枝头',
   submitting: '正在挂到枝头…',
   errNeedName: '请先写下你的落款。',
   errNeedMessage: '请写一句祝福或附言。',
   errNeedPhoto: '请先选一张想留住的照片。',
-  errSubmitFail: '暂时无法挂上挂件，请稍后重试。',
+  errSubmitFail: '网络不太稳，你写的话和照片都还留着，点下面按钮即可重试。',
   newTreeKicker: '创建专属圣诞树 · 2027',
   newTreeTitle: '种一棵属于你的',
   newTreeTitleEm: '圣诞树。',
