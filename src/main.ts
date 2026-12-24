@@ -47,7 +47,6 @@ function bootstrap(): void {
   const btnShareTree = document.getElementById('btn-share-tree') as HTMLButtonElement;
   const btnNewTree = document.getElementById('btn-new-tree') as HTMLButtonElement;
   const btnMusic = document.getElementById('btn-music') as HTMLButtonElement;
-  const btnLang = document.getElementById('btn-lang') as HTMLButtonElement;
   const musicLabel = document.getElementById('music-label')!;
   const statusToast = document.getElementById('status-toast')!;
   const countBadge = document.getElementById('ornament-count-badge')!;
@@ -125,15 +124,14 @@ function bootstrap(): void {
   };
 
   const syncTreeMetaUI = () => {
-    const lang = i18n.getLang();
     const t = i18n.t;
     const recipient =
-      activeTreeMeta.recipient === '[Recipient Name]' && lang === 'zh'
+      activeTreeMeta.recipient === '[Recipient Name]'
         ? t.recipientPlaceholder
         : activeTreeMeta.recipient;
-    setText('txt-salutation', `${t.salutationPrefix}${recipient},`);
+    setText('txt-salutation', `${t.salutationPrefix}${recipient}，`);
     const greeting =
-      activeTreeMeta.greeting === 'Merry Christmas' && lang === 'zh'
+      activeTreeMeta.greeting === 'Merry Christmas'
         ? t.greetingBody
         : activeTreeMeta.greeting;
     setText('txt-greeting-body', greeting);
@@ -191,7 +189,6 @@ function bootstrap(): void {
     btnHangPicture.textContent = t.hangPicture;
     btnShareTree.textContent = t.shareTree;
     btnNewTree.textContent = t.myOwnTree;
-    btnLang.textContent = t.langToggle;
     musicLabel.textContent = isAudioPlaying ? t.musicOn : t.musicOff;
 
     setText('txt-loading-globe', t.loadingGlobe);
@@ -245,8 +242,6 @@ function bootstrap(): void {
     syncTreeMetaUI();
     renderShortcuts();
   });
-
-  btnLang.addEventListener('click', () => i18n.toggle());
 
   audio.subscribe(({ playing, error }) => {
     isAudioPlaying = playing;
@@ -459,7 +454,7 @@ function bootstrap(): void {
   btnShareTree.addEventListener('click', () => {
     const shareUrl = new URL(window.location.href);
     shareUrl.searchParams.set('tree', treeSlug);
-    shareUrl.searchParams.set('lang', i18n.getLang());
+    shareUrl.searchParams.delete('lang');
     void copyUrl(shareUrl.toString()).then(() => showToast(i18n.t.toastLinkCopied, 3600));
   });
 
@@ -490,7 +485,7 @@ function bootstrap(): void {
     }).then(async (created) => {
       const nextUrl = new URL(window.location.href);
       nextUrl.searchParams.set('tree', created.slug);
-      nextUrl.searchParams.set('lang', i18n.getLang());
+      nextUrl.searchParams.delete('lang');
       nextUrl.searchParams.delete('prefix');
       await copyUrl(nextUrl.toString());
       showToast(i18n.t.toastNewTreeCreated, 3200);

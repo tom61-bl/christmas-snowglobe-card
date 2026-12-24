@@ -1,4 +1,4 @@
-export type Lang = 'en' | 'zh';
+export type Lang = 'zh';
 
 export interface Translations {
   pageTitle: string;
@@ -9,7 +9,6 @@ export interface Translations {
   myOwnTree: string;
   musicOn: string;
   musicOff: string;
-  langToggle: string;
   loadingGlobe: string;
   fallbackTitle: string;
   fallbackBody: string;
@@ -95,107 +94,6 @@ export interface Translations {
   toastNewTreeCreated: string;
 }
 
-const EN: Translations = {
-  pageTitle: 'Merry Christmas 2026 · Handcrafted Snow Globe Keepsake',
-  brandTitle: 'WINTER KEEPSAKE · 2026',
-  hangWish: '+ Hang a Wish',
-  hangPicture: '+ Hang a Picture',
-  shareTree: 'Share Tree',
-  myOwnTree: 'My Own Tree',
-  musicOn: 'Music On',
-  musicOff: 'Music Off',
-  langToggle: '中文',
-  loadingGlobe: 'Sculpting your snow globe…',
-  fallbackTitle: 'Interactive 3D View Unavailable',
-  fallbackBody: 'Your browser could not initialize WebGL. You can still read the holiday letter, hang wishes, and open all keepsake photos below.',
-  autoOrbit: 'Auto Orbit',
-  frontView: 'Front View',
-  letItSnow: 'Let It Snow',
-  glassDome: 'Glass Dome',
-  candlelight: 'Candlelight',
-  fireworks: 'Fireworks',
-  globeHint: 'Tap gold pedestal to engrave · Drag your ornaments · Tap gifts, tree, hidden snowman & long-press star',
-  salutationPrefix: 'To ',
-  recipientPlaceholder: '[Recipient Name]',
-  merryChristmas: 'Merry Christmas!',
-  greetingBody: 'Merry Christmas',
-  sealText: '岁安',
-  onThisTree: 'On This Tree',
-  emptyTreeHint: 'No ornaments yet — hang the first wish or photo on this tree!',
-  ornamentCount: (n) => `${n} Ornaments`,
-  addWishInline: '+ Wish',
-  addPictureInline: '+ Picture',
-  engraveTitle: 'Engrave Gold Pedestal',
-  engravePlaceholder: 'Prefix before 2026 (e.g. ALEX)',
-  engraveSave: 'Save to Tree',
-  engraveHint: 'Live 3D preview · Tap pedestal anytime to edit',
-  placeBannerTitle: 'Tap any branch on the tree to place it (drag to rotate 360°)',
-  placeBannerDone: 'Done',
-  modalMoveOnTree: 'Move Position on Tree',
-  toastTreeShake: 'A gentle snow flurry shakes loose from the felt boughs.',
-  toastStarSparkle: 'Golden starlight ripples across the Christmas tree.',
-  toastStarWish: '✦ A shooting star crossed the winter sky — make a wish for 2026!',
-  toastGlobeShake: 'Snow globe swirled into a winter flurry!',
-  toastSnowmanFound: '⛄ You found the hidden felt snowman behind the trunk!',
-  toastHungSuccess: 'Hung on the tree! Press & drag it anytime to reposition.',
-  toastMovedSuccess: 'New position synced to the shared tree!',
-  toastBaseUpdated: (text) => `Pedestal engraved: ✦ ${text} ✦`,
-  toastLinkCopied: 'Shared tree link copied! Friends can decorate this same tree live.',
-  toastFriendHung: (author) => `${author} just hung a new keepsake on the tree!`,
-  toastAudioBlocked: 'Playback paused by browser. Tap "Music Off" to play Jingle Bells.',
-  toastAudioError: 'Music could not be loaded. Tap "Music Off" to retry.',
-  giftFortunes: [
-    '🎁 Gift Fortune: May 2026 bring gentle mornings and unexpected joy.',
-    '🎁 Gift Fortune: Peace like a crimson apple, sweetness like a winter persimmon.',
-    '🎁 Gift Fortune: Tonight calls for warm cocoa and someone you love.',
-    '🎁 Gift Fortune: Everything you hoped for is quietly on its way.',
-    '🎁 Gift Fortune: Wishing you bright lantern light through every winter night.',
-  ],
-  modalHolidayWish: 'HOLIDAY WISH',
-  modalFrom: (author) => `From ${author}`,
-  modalLoadError: (caption) => `${caption} — Unable to load photo`,
-  composerWishKicker: 'HANDWRITTEN BLESSING SCROLL · 2026',
-  composerWishTitle: 'Hang a holiday ',
-  composerWishTitleEm: 'wish.',
-  composerPicKicker: 'CURATED MUSEUM FRAMES · 2026',
-  composerPicTitle: 'Hang a favorite ',
-  composerPicTitleEm: 'picture.',
-  fieldAuthor: 'Your Name',
-  fieldAuthorPlaceholder: 'e.g. Alex',
-  fieldMessage: 'Your Message',
-  fieldMessageWishPlaceholder: 'Write a warm holiday wish for the tree…',
-  fieldMessagePicPlaceholder: 'Add a short memory or caption for this photo…',
-  fieldStyle: 'Frame Style',
-  styleStamp: 'F2 · Postage Stamp',
-  styleFluted: 'F4 · Fluted Glass',
-  styleWreath: 'F5 · Felt Wreath',
-  styleFilm: 'F6 · 35mm Film',
-  letterThemeXuan: 'L2 · Xuan Scroll',
-  letterThemeBotanical: 'L3 · Botanical',
-  letterThemeLace: 'L5 · French Lace',
-  fieldPhoto: 'Photo or Group Selfie',
-  uploadPrompt: 'Choose a photo or group selfie (auto-compressed)',
-  removePhoto: 'Remove photo',
-  submitWish: 'Hang Wish on Tree',
-  submitPicture: 'Hang Picture on Tree',
-  submitting: 'Hanging on the tree…',
-  errNeedName: 'Please enter your name.',
-  errNeedMessage: 'Please write a short holiday message.',
-  errNeedPhoto: 'Please choose a photo to hang on the tree.',
-  errSubmitFail: 'Could not hang your keepsake right now. Please try again.',
-  newTreeKicker: 'CREATE YOUR OWN · 2026',
-  newTreeTitle: 'Plant your own ',
-  newTreeTitleEm: 'Christmas tree.',
-  newTreeRecipient: 'Tree Title / Recipient',
-  newTreeRecipientPlaceholder: 'e.g. Alex & Friends',
-  newTreePedestal: 'Gold Pedestal Prefix (before 2026)',
-  newTreePedestalPlaceholder: 'e.g. ALEX ',
-  newTreeGreeting: 'Opening Greeting',
-  newTreeSubmit: 'Create & Copy Share Link',
-  newTreeCreating: 'Planting your tree…',
-  toastNewTreeCreated: 'Your own tree is ready & link copied! Share it with friends.',
-};
-
 const ZH: Translations = {
   pageTitle: '2026 圣诞快乐 · 手作毛毡圣诞树水晶球',
   brandTitle: '冬日手作馆 · 2026',
@@ -205,7 +103,6 @@ const ZH: Translations = {
   myOwnTree: '建我的树',
   musicOn: '音乐 On',
   musicOff: '音乐 Off',
-  langToggle: 'EN',
   loadingGlobe: '正在唤醒你的圣诞水晶球…',
   fallbackTitle: '3D 水晶球暂不可用',
   fallbackBody: '当前浏览器未启用 WebGL，你仍可阅读圣诞信笺、挂上祝福并点击下方挂件翻看照片。',
@@ -297,25 +194,14 @@ const ZH: Translations = {
   toastNewTreeCreated: '你的专属圣诞树已创建，链接已复制，快发给朋友一起装扮吧！',
 };
 
-const STORAGE_KEY = 'xmas-snowglobe-lang';
 type LangListener = (lang: Lang, t: Translations) => void;
 
 class I18nStore {
-  private lang: Lang;
+  private lang: Lang = 'zh';
   private listeners = new Set<LangListener>();
 
   constructor() {
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get('lang');
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (q === 'zh' || q === 'en') {
-      this.lang = q;
-    } else if (saved === 'zh' || saved === 'en') {
-      this.lang = saved;
-    } else {
-      this.lang = 'en';
-    }
-    document.documentElement.lang = this.lang === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = 'zh-CN';
   }
 
   public getLang(): Lang {
@@ -323,23 +209,7 @@ class I18nStore {
   }
 
   public get t(): Translations {
-    return this.lang === 'zh' ? ZH : EN;
-  }
-
-  public setLang(next: Lang): void {
-    if (next === this.lang) return;
-    this.lang = next;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // ignore
-    }
-    document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
-    for (const l of this.listeners) l(next, this.t);
-  }
-
-  public toggle(): void {
-    this.setLang(this.lang === 'en' ? 'zh' : 'en');
+    return ZH;
   }
 
   public subscribe(listener: LangListener): () => void {

@@ -16,10 +16,10 @@
   --gold-bright: #faecc4;
   --gold-line: rgba(235, 208, 140, 0.34);
 
-  --serif: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-  --wrap-serif: 'Fraunces', 'Noto Serif SC', Georgia, serif;
-  --hand: 'Caveat', 'Noto Serif SC', cursive;
-  --sans: 'DM Sans', -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --serif: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC', 'SimSun', Georgia, serif;
+  --wrap-serif: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --hand: 'Kaiti SC', 'STKaiti', 'KaiTi', 'Noto Serif SC', cursive;
+  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -1811,8 +1811,8 @@ textarea:focus-visible {
 
   .top-actions-meta {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .btn-cta-accent,

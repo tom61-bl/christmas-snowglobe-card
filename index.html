@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0e1f" />
-  <title>Merry Christmas 2026 · Handcrafted Snow Globe Keepsake</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400..500;1,9..144,400..500&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet" />
+  <title>2026 圣诞快乐 · 手作毛毡圣诞树水晶球</title>
+  <!-- 国内字体镜像平替（非阻塞加载，离线/弱网直接回退本地宋体/苹方） -->
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
 </head>
 <body>
   <!-- Starry Winter Night Sky + Sculpted Top-Left Crescent Moon -->
@@ -62,17 +62,16 @@
     <header class="floating-header">
       <div class="top-actions">
         <div class="top-actions-primary">
-          <button id="btn-hang-wish" class="btn-cta-accent" type="button">+ Hang a Wish</button>
-          <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">+ Hang a Picture</button>
+          <button id="btn-hang-wish" class="btn-cta-accent" type="button">挂祝福</button>
+          <button id="btn-hang-picture" class="btn-cta-accent btn-cta-photo" type="button">挂照片</button>
         </div>
         <div class="top-actions-meta">
-          <button id="btn-share-tree" class="btn-ghost-gold" type="button">Share Tree</button>
-          <button id="btn-new-tree" class="btn-ghost-gold" type="button">My Own Tree</button>
+          <button id="btn-share-tree" class="btn-ghost-gold" type="button">分享此树</button>
+          <button id="btn-new-tree" class="btn-ghost-gold" type="button">建我的树</button>
           <button id="btn-music" class="btn-ghost-gold" type="button" aria-pressed="false">
             <span class="music-dot" aria-hidden="true"></span>
-            <span id="music-label">Music Off</span>
+            <span id="music-label">音乐 Off</span>
           </button>
-          <button id="btn-lang" class="btn-ghost-gold" type="button" aria-label="Switch language">中文</button>
         </div>
       </div>
     </header>
@@ -92,7 +91,7 @@
 
           <div id="globe-loading" class="globe-overlay-msg" role="status" aria-live="polite">
             <span class="loading-spinner" aria-hidden="true"></span>
-            <span id="txt-loading-globe">Sculpting your snow globe…</span>
+            <span id="txt-loading-globe">正在唤醒你的圣诞水晶球…</span>
           </div>
 
           <div id="globe-fallback" class="globe-overlay-msg" role="alert" hidden>
@@ -121,13 +120,13 @@
           <p id="txt-engrave-hint" class="engrave-hint">Live 3D preview · Tap pedestal anytime to edit</p>
         </div>
 
-        <div class="globe-controls" role="toolbar" aria-label="Snow globe controls">
-          <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">Auto Orbit</button>
-          <button id="btn-front-view" class="btn-control" type="button">Front View</button>
-          <button id="btn-let-it-snow" class="btn-control" type="button">Let It Snow</button>
-          <button id="btn-glass-dome" class="btn-control is-active" type="button" aria-pressed="true">Glass Dome</button>
-          <button id="btn-candlelight" class="btn-control" type="button" aria-pressed="false">Candlelight</button>
-          <button id="btn-fireworks" class="btn-control" type="button">Fireworks</button>
+        <div class="globe-controls" role="toolbar" aria-label="水晶球控制">
+          <button id="btn-auto-orbit" class="btn-control" type="button" aria-pressed="true">自动环绕</button>
+          <button id="btn-front-view" class="btn-control" type="button">正面回正</button>
+          <button id="btn-let-it-snow" class="btn-control" type="button">飘落雪花</button>
+          <button id="btn-glass-dome" class="btn-control is-active" type="button" aria-pressed="true">玻璃球罩</button>
+          <button id="btn-candlelight" class="btn-control" type="button" aria-pressed="false">烛光夜</button>
+          <button id="btn-fireworks" class="btn-control" type="button">放烟花</button>
         </div>
         <p id="txt-globe-hint" class="globe-hint">Drag to rotate 360° · Tap the tree to shake · Tap the star to sparkle · Tap any ornament</p>
       </section>
@@ -156,10 +155,10 @@
             </svg>
           </div>
           <div class="letter-inner-border">
-            <div class="letter-theme-bar" role="group" aria-label="Letter cover style">
-              <button id="btn-theme-xuan" type="button" class="letter-theme-pill is-active" data-letter-pick="xuan" aria-pressed="true">Xuan Scroll</button>
-              <button id="btn-theme-botanical" type="button" class="letter-theme-pill" data-letter-pick="botanical" aria-pressed="false">Botanical</button>
-              <button id="btn-theme-lace" type="button" class="letter-theme-pill" data-letter-pick="lace" aria-pressed="false">French Lace</button>
+            <div class="letter-theme-bar" role="group" aria-label="信纸封面样式">
+              <button id="btn-theme-xuan" type="button" class="letter-theme-pill is-active" data-letter-pick="xuan" aria-pressed="true">洒金宣纸</button>
+              <button id="btn-theme-botanical" type="button" class="letter-theme-pill" data-letter-pick="botanical" aria-pressed="false">植物毛边</button>
+              <button id="btn-theme-lace" type="button" class="letter-theme-pill" data-letter-pick="lace" aria-pressed="false">法式蕾丝</button>
             </div>
             <div class="letter-header">
               <button id="btn-postmark-engrave" class="letter-postmark" type="button" title="Click to engrave gold pedestal">
@@ -194,9 +193,9 @@
               </div>
             </div>
 
-            <p id="txt-salutation" class="letter-salutation">To [Recipient Name],</p>
-            <h2 id="txt-merry-christmas" class="letter-heading">Merry Christmas!</h2>
-            <p id="txt-greeting-body" class="letter-body">Merry Christmas</p>
+            <p id="txt-salutation" class="letter-salutation">致 亲爱的朋友，</p>
+            <h2 id="txt-merry-christmas" class="letter-heading">圣诞快乐！</h2>
+            <p id="txt-greeting-body" class="letter-body">Merry Christmas · 愿你平安喜乐，事事如意。</p>
 
             <div class="letter-divider" aria-hidden="true">
               <span></span><i>✦</i><span></span>
